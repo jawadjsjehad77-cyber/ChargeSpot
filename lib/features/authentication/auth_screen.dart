@@ -19,7 +19,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController =
       TextEditingController(text: 'alex.morgan@example.com');
-  final _passwordController = TextEditingController(text: 'chargespot');
+  final _passwordController = TextEditingController(text: 'chargespot2026');
   bool _hidePassword = true;
   bool _isSubmitting = false;
 
