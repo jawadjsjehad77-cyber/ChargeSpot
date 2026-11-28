@@ -4,7 +4,7 @@ class AppRepository {
   SupabaseClient get _db => Supabase.instance.client;
   String get _uid {
     final id = _db.auth.currentUser?.id;
-    if (id == null) throw const AuthException('Please sign in again.');
+    if (id == null) throw AuthException('Please sign in again.');
     return id;
   }
 
