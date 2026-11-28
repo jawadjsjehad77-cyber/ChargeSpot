@@ -19,18 +19,15 @@ class _AuthScreenState extends State<AuthScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _otp = TextEditingController();
   bool _hidePassword = true;
   bool _busy = false;
   bool _creating = false;
-  bool _awaitingOtp = false;
 
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
     _password.dispose();
-    _otp.dispose();
     super.dispose();
   }
 
@@ -62,8 +59,8 @@ class _AuthScreenState extends State<AuthScreen> {
           email: _email.text,
           password: _password.text,
         );
-        if (mounted) setState(() => _awaitingOtp = true);
-        if (mounted) _message('We sent a verification code to your email.');
+        await AppRepository().saveProfile(_name.text.trim());
+        await widget.onAuthenticated();
       });
     } else {
       await _run(() async {
@@ -71,23 +68,6 @@ class _AuthScreenState extends State<AuthScreen> {
         await widget.onAuthenticated();
       });
     }
-  }
-
-  Future<void> _verify() => _run(() async {
-    await AuthService().verifySignupOtp(email: _email.text, token: _otp.text);
-    await AppRepository().saveProfile(_name.text.trim());
-    await widget.onAuthenticated();
-  });
-
-  Future<void> _forgotPassword() async {
-    if (_email.text.trim().isEmpty) {
-      _message('Enter your email address first.');
-      return;
-    }
-    await _run(() async {
-      await AuthService().resetPassword(_email.text);
-      if (mounted) _message('Password reset instructions sent.');
-    });
   }
 
   @override
@@ -127,9 +107,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: ListView(
                   children: [
                     Text(
-                      _awaitingOtp
-                          ? 'Verify your email'
-                          : (_creating ? 'Create account' : 'Welcome back'),
+                      _creating ? 'Create account' : 'Welcome back',
                       style: const TextStyle(
                         color: AppTheme.navy,
                         fontSize: 24,
@@ -137,120 +115,79 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    Text(
-                      _awaitingOtp
-                          ? 'Enter the verification code sent to ${_email.text}.'
-                          : 'Sign in to find EV charging stations across Saudi Arabia.',
-                      style: const TextStyle(color: AppTheme.muted),
+                    const Text(
+                      'Sign in to find EV charging stations across Saudi Arabia.',
+                      style: TextStyle(color: AppTheme.muted),
                     ),
                     const SizedBox(height: 22),
-                    if (_awaitingOtp) ...[
+                    if (_creating) ...[
                       TextFormField(
-                        controller: _otp,
-                        keyboardType: TextInputType.number,
+                        controller: _name,
+                        textCapitalization: TextCapitalization.words,
                         decoration: const InputDecoration(
-                          labelText: 'Email verification code',
-                          prefixIcon: Icon(Icons.verified_outlined, size: 24),
+                          labelText: 'Full name',
+                          prefixIcon: Icon(Icons.person_outline),
                         ),
-                        validator: (v) => (v == null || v.trim().length < 6)
-                            ? 'Enter the code from your email'
+                        validator: (v) => (v == null || v.trim().length < 2)
+                            ? 'Enter your name'
                             : null,
                       ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        height: 52,
-                        child: FilledButton(
-                          onPressed: _busy ? null : _verify,
-                          child: Text(_busy ? 'Please wait…' : 'Verify email'),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () => _run(
-                                () =>
-                                    AuthService().resendSignupOtp(_email.text),
-                              ),
-                        child: const Text('Resend code'),
-                      ),
-                    ] else ...[
-                      if (_creating) ...[
-                        TextFormField(
-                          controller: _name,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(
-                            labelText: 'Full name',
-                            prefixIcon: Icon(Icons.person_outline),
-                          ),
-                          validator: (v) => (v == null || v.trim().length < 2)
-                              ? 'Enter your name'
-                              : null,
-                        ),
-                        const SizedBox(height: 14),
-                      ],
-                      TextFormField(
-                        controller: _email,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
-                          labelText: 'Email address',
-                          prefixIcon: Icon(Icons.email_outlined, size: 26),
-                        ),
-                        validator: InputValidators.email,
-                      ),
                       const SizedBox(height: 14),
-                      TextFormField(
-                        controller: _password,
-                        obscureText: _hidePassword,
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            onPressed: () =>
-                                setState(() => _hidePassword = !_hidePassword),
-                            icon: Icon(
-                              _hidePassword
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                            ),
-                          ),
-                        ),
-                        validator: InputValidators.password,
-                      ),
-                      const SizedBox(height: 18),
-                      SizedBox(
-                        height: 52,
-                        child: FilledButton(
-                          onPressed: _busy ? null : _submit,
-                          child: Text(
-                            _busy
-                                ? 'Please wait…'
-                                : (_creating ? 'Create account' : 'Sign in'),
-                          ),
-                        ),
-                      ),
-                      if (!_creating)
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: _busy ? null : _forgotPassword,
-                            child: const Text('Forgot password?'),
-                          ),
-                        ),
-                      TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () => setState(() => _creating = !_creating),
-                        child: Text(
-                          _creating
-                              ? 'Already have an account? Sign in'
-                              : 'New to ChargeSpot? Create an account',
-                        ),
-                      ),
                     ],
+                    TextFormField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: 'Email address',
+                        prefixIcon: Icon(Icons.email_outlined, size: 26),
+                      ),
+                      validator: InputValidators.email,
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _password,
+                      obscureText: _hidePassword,
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          onPressed: () =>
+                              setState(() => _hidePassword = !_hidePassword),
+                          icon: Icon(
+                            _hidePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                        ),
+                      ),
+                      validator: InputValidators.password,
+                    ),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      height: 52,
+                      child: FilledButton(
+                        onPressed: _busy ? null : _submit,
+                        child: Text(
+                          _busy
+                              ? 'Please wait…'
+                              : (_creating ? 'Create account' : 'Sign in'),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() => _creating = !_creating),
+                      child: Text(
+                        _creating
+                            ? 'Already have an account? Sign in'
+                            : 'New to ChargeSpot? Create an account',
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     const InfoCard(
                       child: Text(
-                        'Your account and personal data are stored securely in your connected Supabase project. Never share your password or verification code.',
+                        'Your account and personal data are stored securely in your connected Supabase project. Never share your password.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppTheme.muted, fontSize: 11),
                       ),
