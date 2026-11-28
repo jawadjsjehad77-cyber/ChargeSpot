@@ -22,7 +22,6 @@ class _StationsScreenState extends State<StationsScreen> {
   List<String> _favoriteIds = <String>[];
 
   @override
-  @override
   void initState() {
     super.initState();
     _loadFavorites();
@@ -33,6 +32,7 @@ class _StationsScreenState extends State<StationsScreen> {
     if (mounted) setState(() => _favoriteIds = ids);
   }
 
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
