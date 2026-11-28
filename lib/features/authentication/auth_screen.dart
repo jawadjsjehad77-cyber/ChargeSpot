@@ -70,6 +70,17 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _forgotPassword() async {
+    if (!InputValidators.email(_email.text.trim()).isEmpty) {
+      _message('Enter a valid email address first.');
+      return;
+    }
+    await _run(() async {
+      await AuthService().resetPassword(_email.text);
+      if (mounted) _message('Password reset instructions sent to your email.');
+    });
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.navy,
@@ -174,6 +185,14 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                     ),
+                    if (!_creating)
+                      Align(
+                        alignment: Alignment.center,
+                        child: TextButton(
+                          onPressed: _busy ? null : _forgotPassword,
+                          child: const Text('Forgot password?'),
+                        ),
+                      ),
                     TextButton(
                       onPressed: _busy
                           ? null
