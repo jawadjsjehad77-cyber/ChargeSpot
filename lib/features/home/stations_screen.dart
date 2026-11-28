@@ -583,7 +583,7 @@ class _DetailStat extends StatelessWidget {
 class _DetailMapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawColor(const Color(0xFFE7EEE9));
+    canvas.drawColor(const Color(0xFFE7EEE9), BlendMode.src);
     final road = Paint()
       ..color = Colors.white
       ..strokeWidth = 18
