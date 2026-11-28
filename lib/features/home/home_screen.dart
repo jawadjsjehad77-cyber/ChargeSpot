@@ -322,7 +322,7 @@ class _MapPreview extends StatelessWidget {
 class _MapPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawColor(const Color(0xFFE7EEE9));
+    canvas.drawColor(const Color(0xFFE7EEE9), BlendMode.src);
     final road = Paint()
       ..color = Colors.white
       ..strokeWidth = 17
