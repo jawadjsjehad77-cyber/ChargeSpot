@@ -158,7 +158,7 @@ class _ExplorePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 38),
                 Text(
-                  'HELLO, \${userName.toUpperCase()}',
+                  'HELLO, ${userName.toUpperCase()}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -438,7 +438,7 @@ class _StationPreviewCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '\${station['address']} · \${station['city']}',
+                      '${station['address']} · ${station['city']}',
                       style: const TextStyle(
                         color: AppTheme.muted,
                         fontSize: 11,
@@ -446,7 +446,7 @@ class _StationPreviewCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '\${station['powerLabel']} · \${station['connector']} · \${station['operator']}',
+                      '${station['powerLabel']} · ${station['connector']} · ${station['operator']}',
                       style: const TextStyle(
                         color: AppTheme.text,
                         fontSize: 10,
