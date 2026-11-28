@@ -73,7 +73,7 @@ class _AuthScreenState extends State<AuthScreen> {
     backgroundColor: AppTheme.navy,
     body: SafeArea(bottom: false, child: Column(children: [
       const Expanded(flex: 3, child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        BrandLogo(), SizedBox(height: 12), Text('Charge smarter. Drive farther.', style: TextStyle(color: Color(0xFFAAB9C2))),
+        BrandLogo(light: true), SizedBox(height: 12), Text('Charge smarter. Drive farther.', style: TextStyle(color: Color(0xFFAAB9C2))),
       ]))),
       Expanded(flex: 7, child: Container(width: double.infinity, padding: const EdgeInsets.fromLTRB(24, 26, 24, 20), decoration: const BoxDecoration(color: AppTheme.bg, borderRadius: BorderRadius.vertical(top: Radius.circular(30))), child: Form(key: _formKey, child: ListView(children: [
         Text(_awaitingOtp ? 'Verify your email' : (_creating ? 'Create account' : 'Welcome back'), style: const TextStyle(color: AppTheme.navy, fontSize: 24, fontWeight: FontWeight.w800)),
@@ -90,7 +90,7 @@ class _AuthScreenState extends State<AuthScreen> {
             TextFormField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Full name', prefixIcon: Icon(Icons.person_outline)), validator: (v) => (v == null || v.trim().length < 2) ? 'Enter your name' : null),
             const SizedBox(height: 14),
           ],
-          TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email address', prefixIcon: Icon(Icons.email_outlined, size: 25)), validator: InputValidators.email),
+          TextFormField(controller: _email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email address', prefixIcon: Icon(Icons.email_outlined, size: 26)), validator: InputValidators.email),
           const SizedBox(height: 14),
           TextFormField(controller: _password, obscureText: _hidePassword, decoration: InputDecoration(labelText: 'Password', prefixIcon: const Icon(Icons.lock_outline), suffixIcon: IconButton(onPressed: () => setState(() => _hidePassword = !_hidePassword), icon: Icon(_hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined))), validator: InputValidators.password),
           const SizedBox(height: 18),
