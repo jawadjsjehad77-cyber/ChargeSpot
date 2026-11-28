@@ -27,4 +27,11 @@ class MapsService {
       mode: LaunchMode.externalApplication,
     );
   }
+
+  static Future<bool> openSource(String url) {
+    return launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+  }
 }
