@@ -4,16 +4,16 @@ ChargeSpot is a Flutter EV charging-station finder focused on Saudi Arabia.
 
 ## Run locally
 
-\`\`\`bash
+```bash
 flutter pub get
 flutter run
-\`\`\`
+```
 
 Build an Android APK:
 
-\`\`\`bash
+```bash
 flutter build apk --release
-\`\`\`
+```
 
 ## What works
 
