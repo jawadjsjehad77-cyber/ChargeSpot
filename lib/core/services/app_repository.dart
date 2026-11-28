@@ -11,18 +11,38 @@ class AppRepository {
   Future<Map<String, dynamic>?> user() async {
     final user = _db.auth.currentUser;
     if (user == null) return null;
-    final profile = await _db.from('user_profiles').select().eq('id', user.id).maybeSingle();
-    return {'id': user.id, 'name': profile?['full_name'] ?? user.userMetadata?['full_name'] ?? user.email?.split('@').first ?? 'Driver', 'email': user.email ?? ''};
+    final profile = await _db
+        .from('user_profiles')
+        .select()
+        .eq('id', user.id)
+        .maybeSingle();
+    return {
+      'id': user.id,
+      'name':
+          profile?['full_name'] ??
+          user.userMetadata?['full_name'] ??
+          user.email?.split('@').first ??
+          'Driver',
+      'email': user.email ?? '',
+    };
   }
 
   Future<void> saveProfile(String name) async {
-    await _db.from('user_profiles').upsert({'id': _uid, 'full_name': name, 'email': _db.auth.currentUser?.email});
+    await _db.from('user_profiles').upsert({
+      'id': _uid,
+      'full_name': name,
+      'email': _db.auth.currentUser?.email,
+    });
   }
 
   Future<void> signOut() => _db.auth.signOut();
 
   Future<List<Map<String, dynamic>>> sessions() async {
-    final rows = await _db.from('charging_sessions').select().eq('user_id', _uid).order('created_at', ascending: false);
+    final rows = await _db
+        .from('charging_sessions')
+        .select()
+        .eq('user_id', _uid)
+        .order('created_at', ascending: false);
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
@@ -40,12 +60,27 @@ class AppRepository {
   }
 
   Future<List<Map<String, dynamic>>> vehicles() async {
-    final rows = await _db.from('vehicles').select().eq('user_id', _uid).order('created_at');
+    final rows = await _db
+        .from('vehicles')
+        .select()
+        .eq('user_id', _uid)
+        .order('created_at');
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
-  Future<void> addVehicle({required String make, required String model, String? year, String? plate}) async {
-    await _db.from('vehicles').insert({'user_id': _uid, 'make': make, 'model': model, 'year': year, 'plate': plate});
+  Future<void> addVehicle({
+    required String make,
+    required String model,
+    String? year,
+    String? plate,
+  }) async {
+    await _db.from('vehicles').insert({
+      'user_id': _uid,
+      'make': make,
+      'model': model,
+      'year': year,
+      'plate': plate,
+    });
   }
 
   Future<void> deleteVehicle(String id) async {
@@ -53,16 +88,27 @@ class AppRepository {
   }
 
   Future<String> notificationPreference() async {
-    final row = await _db.from('notification_preferences').select('mode').eq('user_id', _uid).maybeSingle();
+    final row = await _db
+        .from('notification_preferences')
+        .select('mode')
+        .eq('user_id', _uid)
+        .maybeSingle();
     return row?['mode']?.toString() ?? 'all_changes';
   }
 
   Future<void> setNotificationPreference(String mode) async {
-    await _db.from('notification_preferences').upsert({'user_id': _uid, 'mode': mode});
+    await _db.from('notification_preferences').upsert({
+      'user_id': _uid,
+      'mode': mode,
+    });
   }
 
   Future<List<Map<String, dynamic>>> reports() async {
-    final rows = await _db.from('station_reports').select().eq('user_id', _uid).order('created_at', ascending: false);
+    final rows = await _db
+        .from('station_reports')
+        .select()
+        .eq('user_id', _uid)
+        .order('created_at', ascending: false);
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 

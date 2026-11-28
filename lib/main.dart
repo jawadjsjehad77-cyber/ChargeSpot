@@ -35,18 +35,40 @@ class BackendSetupScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.navy,
-    body: SafeArea(child: Center(child: Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const BrandLogo(light: true),
-        const SizedBox(height: 24),
-        const Text('Connect your Supabase project', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800), textAlign: TextAlign.center),
-        const SizedBox(height: 12),
-        const Text('Add your Supabase project URL and anon key using --dart-define. Then run supabase/schema.sql in your Supabase SQL Editor. No credentials are hard-coded in this app.', style: TextStyle(color: Color(0xFFAAB9C2), height: 1.5), textAlign: TextAlign.center),
-        const SizedBox(height: 18),
-        const SelectableText('flutter run --dart-define=SUPABASE_URL=YOUR_URL --dart-define=SUPABASE_ANON_KEY=YOUR_ANON_KEY', style: TextStyle(color: Colors.white, fontSize: 11)),
-      ]),
-    ))),
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const BrandLogo(light: true),
+              const SizedBox(height: 24),
+              const Text(
+                'Connect your Supabase project',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Add your Supabase project URL and anon key using --dart-define. Then run supabase/schema.sql in your Supabase SQL Editor. No credentials are hard-coded in this app.',
+                style: TextStyle(color: Color(0xFFAAB9C2), height: 1.5),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              const SelectableText(
+                'flutter run --dart-define=SUPABASE_URL=YOUR_URL --dart-define=SUPABASE_ANON_KEY=YOUR_ANON_KEY',
+                style: TextStyle(color: Colors.white, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -70,7 +92,10 @@ class _AuthGateState extends State<AuthGate> {
     try {
       final user = await AppRepository().user();
       if (!mounted) return;
-      setState(() { _user = user; _loading = false; });
+      setState(() {
+        _user = user;
+        _loading = false;
+      });
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -88,9 +113,17 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(backgroundColor: AppTheme.navy, body: Center(child: BrandLogo(light: true)));
+    if (_loading)
+      return const Scaffold(
+        backgroundColor: AppTheme.navy,
+        body: Center(child: BrandLogo(light: true)),
+      );
     final user = _user;
     if (user == null) return AuthScreen(onAuthenticated: _signedIn);
-    return HomeScreen(userName: user['name']?.toString() ?? 'Driver', userEmail: user['email']?.toString() ?? '', onSignOut: _signedOut);
+    return HomeScreen(
+      userName: user['name']?.toString() ?? 'Driver',
+      userEmail: user['email']?.toString() ?? '',
+      onSignOut: _signedOut,
+    );
   }
 }

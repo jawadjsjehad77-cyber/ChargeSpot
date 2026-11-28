@@ -18,9 +18,16 @@ class _StationsScreenState extends State<StationsScreen> {
   bool _adding = false;
 
   @override
-  void initState() { super.initState(); _stations = _service.nearbyStations(); }
+  void initState() {
+    super.initState();
+    _stations = _service.nearbyStations();
+  }
+
   @override
-  void dispose() { _search.dispose(); super.dispose(); }
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   void _refresh() => setState(() => _stations = _service.nearbyStations());
 
@@ -30,49 +37,242 @@ class _StationsScreenState extends State<StationsScreen> {
     try {
       await AppRepository().addSession(station);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${station['name']} added to your Activity sessions.'), behavior: SnackBarBehavior.floating));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${station['name']} added to your Activity sessions.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save session: $e')));
-    } finally { if (mounted) setState(() => _adding = false); }
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not save session: $e')));
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Nearby charging stations'), centerTitle: true, actions: [IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh), tooltip: 'Refresh GPS results')]),
+    appBar: AppBar(
+      title: const Text('Nearby charging stations'),
+      centerTitle: true,
+      actions: [
+        IconButton(
+          onPressed: _refresh,
+          icon: const Icon(Icons.refresh),
+          tooltip: 'Refresh GPS results',
+        ),
+      ],
+    ),
     body: FutureBuilder<List<Map<String, dynamic>>>(
       future: _stations,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [CircularProgressIndicator(), SizedBox(height: 12), Text('Finding stations near your location…')]));
-        if (snapshot.hasError) return _ErrorState(message: snapshot.error.toString(), onRetry: _refresh);
+        if (snapshot.connectionState == ConnectionState.waiting)
+          return const Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 12),
+                Text('Finding stations near your location…'),
+              ],
+            ),
+          );
+        if (snapshot.hasError)
+          return _ErrorState(
+            message: snapshot.error.toString(),
+            onRetry: _refresh,
+          );
         final all = snapshot.data ?? [];
         final query = _search.text.trim().toLowerCase();
-        final results = all.where((s) => ['name','address','city','operator','connector'].any((k) => (s[k] ?? '').toString().toLowerCase().contains(query))).toList();
-        return Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(18, 8, 18, 8), child: TextField(controller: _search, onChanged: (_) => setState(() {}), decoration: InputDecoration(hintText: 'Search nearby stations or operators', prefixIcon: const Icon(Icons.search), suffixIcon: IconButton(onPressed: () { _search.clear(); setState(() {}); }, icon: const Icon(Icons.clear))))),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4), child: Row(children: [const Icon(Icons.my_location, size: 16, color: AppTheme.greenDark), const SizedBox(width: 6), Expanded(child: Text('${results.length} stations · sorted by straight-line distance', style: const TextStyle(color: AppTheme.muted, fontSize: 11))), if (all.isNotEmpty) Text(ChargingStationService.distanceLabel(all.first['distanceMeters'] as num), style: const TextStyle(color: AppTheme.greenDark, fontWeight: FontWeight.w700, fontSize: 11))])),
-          Expanded(child: results.isEmpty ? const Center(child: Text('No mapped charging stations found in this area.')) : ListView.builder(padding: const EdgeInsets.fromLTRB(16, 8, 16, 90), itemCount: results.length, itemBuilder: (context, index) {
-            final station = results[index];
-            return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(13), child: Row(children: [
-              const CircleAvatar(backgroundColor: AppTheme.lightGreen, child: Icon(Icons.ev_station, color: AppTheme.greenDark)),
-              const SizedBox(width: 11),
-              Expanded(child: InkWell(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StationDetailsScreen(station: station, onAdd: () => _addSession(station)))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(station['name'].toString(), style: const TextStyle(fontWeight: FontWeight.w800, color: AppTheme.navy)),
-                const SizedBox(height: 4),
-                Text([station['address'], station['city']].where((e) => e != null && e.toString().isNotEmpty).join(' · ').isEmpty ? 'Address not listed' : [station['address'], station['city']].where((e) => e != null && e.toString().isNotEmpty).join(' · '), style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
-                const SizedBox(height: 5),
-                Text('${ChargingStationService.distanceLabel(station['distanceMeters'] as num)} · ${station['powerLabel']} · ${station['operator']}', style: const TextStyle(color: AppTheme.greenDark, fontSize: 10, fontWeight: FontWeight.w700)),
-              ]))),
-              IconButton.filled(onPressed: _adding ? null : () => _addSession(station), tooltip: 'Add charging session', icon: const Icon(Icons.add)),
-            ])));
-          })),
-          const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text('Station locations are sourced from OpenStreetMap. Listing presence does not confirm that a charger is working or available.', style: TextStyle(color: AppTheme.muted, fontSize: 10), textAlign: TextAlign.center)),
-        ]);
+        final results = all
+            .where(
+              (s) => ['name', 'address', 'city', 'operator', 'connector'].any(
+                (k) => (s[k] ?? '').toString().toLowerCase().contains(query),
+              ),
+            )
+            .toList();
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
+              child: TextField(
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Search nearby stations or operators',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      _search.clear();
+                      setState(() {});
+                    },
+                    icon: const Icon(Icons.clear),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.my_location,
+                    size: 16,
+                    color: AppTheme.greenDark,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${results.length} stations · sorted by straight-line distance',
+                      style: const TextStyle(
+                        color: AppTheme.muted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                  if (all.isNotEmpty)
+                    Text(
+                      ChargingStationService.distanceLabel(
+                        all.first['distanceMeters'] as num,
+                      ),
+                      style: const TextStyle(
+                        color: AppTheme.greenDark,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: results.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'No mapped charging stations found in this area.',
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                      itemCount: results.length,
+                      itemBuilder: (context, index) {
+                        final station = results[index];
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: Padding(
+                            padding: const EdgeInsets.all(13),
+                            child: Row(
+                              children: [
+                                const CircleAvatar(
+                                  backgroundColor: AppTheme.lightGreen,
+                                  child: Icon(
+                                    Icons.ev_station,
+                                    color: AppTheme.greenDark,
+                                  ),
+                                ),
+                                const SizedBox(width: 11),
+                                Expanded(
+                                  child: InkWell(
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => StationDetailsScreen(
+                                          station: station,
+                                          onAdd: () => _addSession(station),
+                                        ),
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          station['name'].toString(),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            color: AppTheme.navy,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          [station['address'], station['city']]
+                                                  .where(
+                                                    (e) =>
+                                                        e != null &&
+                                                        e.toString().isNotEmpty,
+                                                  )
+                                                  .join(' · ')
+                                                  .isEmpty
+                                              ? 'Address not listed'
+                                              : [
+                                                      station['address'],
+                                                      station['city'],
+                                                    ]
+                                                    .where(
+                                                      (e) =>
+                                                          e != null &&
+                                                          e
+                                                              .toString()
+                                                              .isNotEmpty,
+                                                    )
+                                                    .join(' · '),
+                                          style: const TextStyle(
+                                            color: AppTheme.muted,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          '${ChargingStationService.distanceLabel(station['distanceMeters'] as num)} · ${station['powerLabel']} · ${station['operator']}',
+                                          style: const TextStyle(
+                                            color: AppTheme.greenDark,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                IconButton.filled(
+                                  onPressed: _adding
+                                      ? null
+                                      : () => _addSession(station),
+                                  tooltip: 'Add charging session',
+                                  icon: const Icon(Icons.add),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Station locations are sourced from OpenStreetMap. Listing presence does not confirm that a charger is working or available.',
+                style: TextStyle(color: AppTheme.muted, fontSize: 10),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        );
       },
     ),
-    floatingActionButton: FutureBuilder<List<Map<String, dynamic>>>(future: _stations, builder: (context, snap) {
-      if (!snap.hasData || snap.data!.isEmpty) return const SizedBox.shrink();
-      return FloatingActionButton.extended(onPressed: _adding ? null : () => _addSession(snap.data!.first), icon: const Icon(Icons.add), label: const Text('Add nearest station'));
-    }),
+    floatingActionButton: FutureBuilder<List<Map<String, dynamic>>>(
+      future: _stations,
+      builder: (context, snap) {
+        if (!snap.hasData || snap.data!.isEmpty) return const SizedBox.shrink();
+        return FloatingActionButton.extended(
+          onPressed: _adding ? null : () => _addSession(snap.data!.first),
+          icon: const Icon(Icons.add),
+          label: const Text('Add nearest station'),
+        );
+      },
+    ),
   );
 }
 
@@ -81,34 +281,124 @@ class _ErrorState extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
   @override
-  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.location_off, size: 42, color: AppTheme.muted), const SizedBox(height: 12), Text(message, textAlign: TextAlign.center), const SizedBox(height: 16), FilledButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Try again'))])));
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.location_off, size: 42, color: AppTheme.muted),
+          const SizedBox(height: 12),
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Try again'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class StationDetailsScreen extends StatelessWidget {
-  const StationDetailsScreen({super.key, required this.station, required this.onAdd});
+  const StationDetailsScreen({
+    super.key,
+    required this.station,
+    required this.onAdd,
+  });
   final Map<String, dynamic> station;
   final VoidCallback onAdd;
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Station details')), body: ListView(padding: const EdgeInsets.all(20), children: [
-    const CircleAvatar(radius: 34, backgroundColor: AppTheme.lightGreen, child: Icon(Icons.ev_station, size: 34, color: AppTheme.greenDark)),
-    const SizedBox(height: 18),
-    Text(station['name'].toString(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppTheme.navy)),
-    const SizedBox(height: 8),
-    Text('${station['address'] ?? 'Address not listed'}', style: const TextStyle(color: AppTheme.muted)),
-    const SizedBox(height: 16),
-    InfoCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _detail('Distance', ChargingStationService.distanceLabel(station['distanceMeters'] as num)),
-      _detail('Operator', station['operator'].toString()),
-      _detail('Power', station['powerLabel'].toString()),
-      _detail('Connector', (station['connector']?.toString().isNotEmpty ?? false) ? station['connector'].toString() : 'Not listed'),
-      _detail('Source', 'OpenStreetMap'),
-    ])),
-    const SizedBox(height: 16),
-    PrimaryButton(label: 'Add to charging sessions', icon: Icons.add, onPressed: onAdd),
-    const SizedBox(height: 10),
-    OutlinedButton.icon(onPressed: () => MapsService.openDirections(stationName: station['name'].toString(), city: station['city']?.toString() ?? ''), icon: const Icon(Icons.directions), label: const Text('Get directions')),
-    const SizedBox(height: 12),
-    const Text('Adding a station records it as a planned session in ChargeSpot. It does not activate the physical charger.', style: TextStyle(color: AppTheme.muted, fontSize: 11)),
-  ]));
-  Widget _detail(String title, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(children: [SizedBox(width: 90, child: Text(title, style: const TextStyle(color: AppTheme.muted))), Expanded(child: Text(value, style: const TextStyle(color: AppTheme.navy, fontWeight: FontWeight.w600)))]));
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Station details')),
+    body: ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const CircleAvatar(
+          radius: 34,
+          backgroundColor: AppTheme.lightGreen,
+          child: Icon(Icons.ev_station, size: 34, color: AppTheme.greenDark),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          station['name'].toString(),
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.navy,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '${station['address'] ?? 'Address not listed'}',
+          style: const TextStyle(color: AppTheme.muted),
+        ),
+        const SizedBox(height: 16),
+        InfoCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _detail(
+                'Distance',
+                ChargingStationService.distanceLabel(
+                  station['distanceMeters'] as num,
+                ),
+              ),
+              _detail('Operator', station['operator'].toString()),
+              _detail('Power', station['powerLabel'].toString()),
+              _detail(
+                'Connector',
+                (station['connector']?.toString().isNotEmpty ?? false)
+                    ? station['connector'].toString()
+                    : 'Not listed',
+              ),
+              _detail('Source', 'OpenStreetMap'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        PrimaryButton(
+          label: 'Add to charging sessions',
+          icon: Icons.add,
+          onPressed: onAdd,
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () => MapsService.openDirections(
+            stationName: station['name'].toString(),
+            city: station['city']?.toString() ?? '',
+          ),
+          icon: const Icon(Icons.directions),
+          label: const Text('Get directions'),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Adding a station records it as a planned session in ChargeSpot. It does not activate the physical charger.',
+          style: TextStyle(color: AppTheme.muted, fontSize: 11),
+        ),
+      ],
+    ),
+  );
+  Widget _detail(String title, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 90,
+          child: Text(title, style: const TextStyle(color: AppTheme.muted)),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: AppTheme.navy,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
