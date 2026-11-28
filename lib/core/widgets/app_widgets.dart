@@ -26,21 +26,21 @@ class BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const BrandMark(size: 31),
-          const SizedBox(width: 8),
-          Text(
-            'ChargeSpot',
-            style: TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 19,
-              letterSpacing: -.6,
-              color: light ? Colors.white : AppTheme.navy,
-            ),
-          ),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const BrandMark(size: 31),
+      const SizedBox(width: 8),
+      Text(
+        'ChargeSpot',
+        style: TextStyle(
+          fontWeight: FontWeight.w900,
+          fontSize: 19,
+          letterSpacing: -.6,
+          color: light ? Colors.white : AppTheme.navy,
+        ),
+      ),
+    ],
+  );
 }
 
 class PrimaryButton extends StatelessWidget {
@@ -56,14 +56,14 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: double.infinity,
-        height: 50,
-        child: FilledButton.icon(
-          onPressed: onPressed,
-          icon: Icon(icon),
-          label: Text(label),
-        ),
-      );
+    width: double.infinity,
+    height: 50,
+    child: FilledButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon),
+      label: Text(label),
+    ),
+  );
 }
 
 class InfoCard extends StatelessWidget {
@@ -72,13 +72,13 @@ class InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.border),
-        ),
-        child: child,
-      );
+    width: double.infinity,
+    padding: const EdgeInsets.all(15),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppTheme.border),
+    ),
+    child: child,
+  );
 }

@@ -104,9 +104,7 @@ class _ExplorePage extends StatelessWidget {
   void _openDetails(BuildContext context, Map<String, dynamic> station) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => StationDetailsScreen(station: station),
-      ),
+      MaterialPageRoute(builder: (_) => StationDetailsScreen(station: station)),
     );
   }
 
@@ -186,7 +184,10 @@ class _ExplorePage extends StatelessWidget {
                     borderRadius: BorderRadius.circular(14),
                     onTap: () => _openStations(context),
                     child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
                       child: Row(
                         children: [
                           Icon(Icons.search, color: AppTheme.muted),
@@ -207,66 +208,61 @@ class _ExplorePage extends StatelessWidget {
         SliverPadding(
           padding: const EdgeInsets.all(20),
           sliver: SliverList(
-            delegate: SliverChildListDelegate(
-              [
-                _MapPreview(
-                  onOpenMap: () => _openNearbyMap(context),
-                  onViewList: () => _openStations(context),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Featured stations',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.navy,
-                          ),
+            delegate: SliverChildListDelegate([
+              _MapPreview(
+                onOpenMap: () => _openNearbyMap(context),
+                onViewList: () => _openStations(context),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Featured stations',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.navy,
                         ),
-                        SizedBox(height: 3),
-                        Text(
-                          'Listed public charging locations in Saudi Arabia',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: AppTheme.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                    TextButton(
-                      onPressed: () => _openStations(context),
-                      child: const Text('See all'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                ...featured.map(
-                  (station) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _StationPreviewCard(
-                      station: station,
-                      onTap: () => _openDetails(context, station),
-                    ),
+                      ),
+                      SizedBox(height: 3),
+                      Text(
+                        'Listed public charging locations in Saudi Arabia',
+                        style: TextStyle(fontSize: 10, color: AppTheme.muted),
+                      ),
+                    ],
+                  ),
+                  TextButton(
+                    onPressed: () => _openStations(context),
+                    child: const Text('See all'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ...featured.map(
+                (station) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _StationPreviewCard(
+                    station: station,
+                    onTap: () => _openDetails(context, station),
                   ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Station information is directory data, not live availability. '
-                  'Confirm status and pricing with the operator before travelling.',
-                  style: TextStyle(
-                    color: AppTheme.muted,
-                    fontSize: 10,
-                    height: 1.4,
-                  ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Station information is directory data, not live availability. '
+                'Confirm status and pricing with the operator before travelling.',
+                style: TextStyle(
+                  color: AppTheme.muted,
+                  fontSize: 10,
+                  height: 1.4,
                 ),
-              ],
-            ),
+              ),
+            ]),
           ),
         ),
       ],
@@ -275,10 +271,7 @@ class _ExplorePage extends StatelessWidget {
 }
 
 class _MapPreview extends StatelessWidget {
-  const _MapPreview({
-    required this.onOpenMap,
-    required this.onViewList,
-  });
+  const _MapPreview({required this.onOpenMap, required this.onViewList});
 
   final VoidCallback onOpenMap;
   final VoidCallback onViewList;
@@ -291,9 +284,7 @@ class _MapPreview extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         child: Stack(
           children: [
-            Positioned.fill(
-              child: CustomPaint(painter: _MapPainter()),
-            ),
+            Positioned.fill(child: CustomPaint(painter: _MapPainter())),
             Positioned(
               left: 48,
               top: 40,

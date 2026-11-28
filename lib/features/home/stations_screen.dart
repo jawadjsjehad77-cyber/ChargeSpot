@@ -60,10 +60,7 @@ class _StationsScreenState extends State<StationsScreen> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Find a charger'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Find a charger'), centerTitle: true),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
@@ -92,12 +89,16 @@ class _StationsScreenState extends State<StationsScreen> {
                   value: _city,
                   decoration: const InputDecoration(
                     labelText: 'City',
-                    contentPadding:
-                        EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
                   ),
                   items: cities
-                      .map((city) =>
-                          DropdownMenuItem(value: city, child: Text(city)))
+                      .map(
+                        (city) =>
+                            DropdownMenuItem(value: city, child: Text(city)),
+                      )
                       .toList(),
                   onChanged: (value) =>
                       setState(() => _city = value ?? 'All cities'),
@@ -314,13 +315,16 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
   }
 
   Future<void> _toggleFavorite() async {
-    final saved = await AppRepository()
-        .toggleFavorite(widget.station['id'].toString());
+    final saved = await AppRepository().toggleFavorite(
+      widget.station['id'].toString(),
+    );
     if (!mounted) return;
     setState(() => _isFavorite = saved);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(saved ? 'Added to favourites' : 'Removed from favourites'),
+        content: Text(
+          saved ? 'Added to favourites' : 'Removed from favourites',
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -339,8 +343,9 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
   }
 
   Future<void> _openOperator() async {
-    final opened =
-        await MapsService.openOperator(widget.station['operatorUrl'].toString());
+    final opened = await MapsService.openOperator(
+      widget.station['operatorUrl'].toString(),
+    );
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not open the operator website.')),
@@ -348,10 +353,10 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
     }
   }
 
-
   Future<void> _openSource() async {
-    final opened =
-        await MapsService.openSource(widget.station['sourceUrl'].toString());
+    final opened = await MapsService.openSource(
+      widget.station['sourceUrl'].toString(),
+    );
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not open the source listing.')),
@@ -372,9 +377,7 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: _DetailMapPainter(),
-                    ),
+                    child: CustomPaint(painter: _DetailMapPainter()),
                   ),
                   Positioned(
                     top: 12,
@@ -444,10 +447,7 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
                   const SizedBox(height: 5),
                   Text(
                     '${station['address']} · ${station['city']}, Saudi Arabia',
-                    style: const TextStyle(
-                      color: AppTheme.muted,
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(color: AppTheme.muted, fontSize: 12),
                   ),
                   const SizedBox(height: 20),
                   Row(

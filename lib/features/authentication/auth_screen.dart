@@ -17,8 +17,9 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController =
-      TextEditingController(text: 'alex.morgan@example.com');
+  final _emailController = TextEditingController(
+    text: 'alex.morgan@example.com',
+  );
   final _passwordController = TextEditingController(text: 'chargespot2026');
   bool _hidePassword = true;
   bool _isSubmitting = false;
@@ -55,7 +56,9 @@ class _AuthScreenState extends State<AuthScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save your profile. Try again.')),
+        const SnackBar(
+          content: Text('Could not save your profile. Try again.'),
+        ),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -135,8 +138,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
-                        decoration:
-                            const InputDecoration(labelText: 'Email address'),
+                        decoration: const InputDecoration(
+                          labelText: 'Email address',
+                        ),
                         validator: InputValidators.email,
                       ),
                       const SizedBox(height: 14),
@@ -162,7 +166,9 @@ class _AuthScreenState extends State<AuthScreen> {
                         height: 52,
                         child: FilledButton(
                           onPressed: _isSubmitting ? null : _signIn,
-                          child: Text(_isSubmitting ? 'Please wait…' : 'Sign in'),
+                          child: Text(
+                            _isSubmitting ? 'Please wait…' : 'Sign in',
+                          ),
                         ),
                       ),
                       TextButton(
@@ -174,10 +180,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           'Local profile only. No bank-card details are collected, '
                           'and no payment is processed by ChargeSpot.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppTheme.muted,
-                            fontSize: 11,
-                          ),
+                          style: TextStyle(color: AppTheme.muted, fontSize: 11),
                         ),
                       ),
                     ],

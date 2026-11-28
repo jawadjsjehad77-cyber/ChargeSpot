@@ -26,8 +26,8 @@ class AppRepository {
     return s == null
         ? []
         : (jsonDecode(s) as List)
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
   }
 
   Future<void> addReport(Map<String, dynamic> report) async {

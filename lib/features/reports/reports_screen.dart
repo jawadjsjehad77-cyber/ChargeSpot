@@ -144,7 +144,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         Icons.report_outlined,
                         color: AppTheme.greenDark,
                       ),
-                      title: Text(report['title']?.toString() ?? 'Station report'),
+                      title: Text(
+                        report['title']?.toString() ?? 'Station report',
+                      ),
                       subtitle: Text(
                         report['description']?.toString() ?? '',
                         maxLines: 2,

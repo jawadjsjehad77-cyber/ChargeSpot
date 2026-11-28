@@ -22,16 +22,10 @@ class MapsService {
   }
 
   static Future<bool> openOperator(String url) {
-    return launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
+    return launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 
   static Future<bool> openSource(String url) {
-    return launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
+    return launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   }
 }

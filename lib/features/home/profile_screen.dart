@@ -32,7 +32,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _loadVehicle() async {
     final prefs = await SharedPreferences.getInstance();
     if (mounted) {
-      setState(() => _vehicle = prefs.getString('cs_vehicle') ?? 'Add your vehicle');
+      setState(
+        () => _vehicle = prefs.getString('cs_vehicle') ?? 'Add your vehicle',
+      );
     }
   }
 
@@ -128,10 +130,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Profile'), centerTitle: true),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [

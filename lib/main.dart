@@ -16,11 +16,11 @@ class ChargeSpotApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'ChargeSpot',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        home: const AuthGate(),
-      );
+    title: 'ChargeSpot',
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.light,
+    home: const AuthGate(),
+  );
 }
 
 class AuthGate extends StatefulWidget {
@@ -70,9 +70,7 @@ class _AuthGateState extends State<AuthGate> {
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [
-              BrandLogo(light: true),
-            ],
+            children: [BrandLogo(light: true)],
           ),
         ),
       );
