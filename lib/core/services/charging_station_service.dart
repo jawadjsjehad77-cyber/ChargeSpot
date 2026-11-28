@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 
 class ChargingStationService {
   static const _endpoint = 'https://overpass-api.de/api/interpreter';
+  static const _userAgent =
+      'ChargeSpot/1.0 (+https://github.com/jawadjsjehad77-cyber/ChargeSpot)';
 
   Future<Position> currentPosition() async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -74,6 +76,8 @@ class ChargingStationService {
           Uri.parse(_endpoint),
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            'Accept': 'application/json',
+            'User-Agent': _userAgent,
           },
           body: {'data': query},
         )
