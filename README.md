@@ -7,16 +7,18 @@ ChargeSpot is a Flutter EV-charging station directory and session tracker.
 1. Create a Supabase project.
 2. In Supabase Dashboard > SQL Editor, run [supabase/schema.sql](supabase/schema.sql).
 3. In Authentication > Providers > Email, enable email confirmations.
-4. In Authentication > Email Templates > Confirm signup, configure the message to display the one-time code using `{{ .Token }}`. The app asks for this code after sign-up.
-5. Configure a trusted SMTP provider in Supabase Authentication > SMTP Settings. If using Gmail SMTP, use a Google App Password for the SMTP configuration; never put Gmail credentials in the Flutter app or repository.
-6. Run the app with your project URL and Supabase anon/publishable key:
+4. In Authentication > Email Templates > Confirm signup, configure the message to display the one-time code using `{{ .Token }}`. Hosted Supabase projects enable email confirmations by default, but verify this remains enabled in Authentication > Providers > Email. The app asks for this code after sign-up.
+5. Configure custom SMTP in Supabase Authentication > Emails > SMTP Settings. Supabase's built-in email sender only delivers to authorized team addresses and is not suitable for general users. If using Gmail SMTP, use a Google App Password (not your normal Gmail password) and never put SMTP credentials in Flutter or GitHub.
+6. The configured project URL and publishable key are prefilled in `lib/main.dart`. For key rotation or a different Supabase project, override them at build time. The publishable key is designed for client apps; never put a service-role/secret key in Flutter.
+
+Run the app with your project URL and Supabase publishable key:
 
 ```bash
 flutter pub get
 flutter run --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
 ```
 
-Do not use a Supabase service-role key in the mobile app. The client uses the public anon/publishable key and row-level security policies.
+Do not use a Supabase service-role key in the mobile app. The client uses the public publishable key and row-level security policies. The database tables and ownership policies have already been applied to project `bitgdkdmfkatwnjngrxf`.
 
 ## Location and station discovery
 
