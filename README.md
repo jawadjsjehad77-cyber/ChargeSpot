@@ -13,7 +13,7 @@ ChargeSpot is a Flutter EV-charging station directory and session tracker.
 
 ```bash
 flutter pub get
-flutter run --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co --dart-define=SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY
+flutter run --dart-define=SUPABASE_URL=https://YOUR_PROJECT.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
 ```
 
 Do not use a Supabase service-role key in the mobile app. The client uses the public anon/publishable key and row-level security policies.
