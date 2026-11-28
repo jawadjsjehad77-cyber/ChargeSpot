@@ -1,20 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:chargespot/main.dart';
 
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-  });
-
-  testWidgets('ChargeSpot shows the Figma sign-in screen for a new user', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const ChargeSpotApp());
+  testWidgets('ChargeSpot explains Supabase setup before credentials are configured', (tester) async {
+    await tester.pumpWidget(const ChargeSpotApp(configured: false));
     await tester.pumpAndSettle();
-
-    expect(find.text('Welcome back'), findsOneWidget);
-    expect(find.text('Sign in'), findsOneWidget);
-    expect(find.textContaining('Charge smarter.'), findsOneWidget);
+    expect(find.text('Connect your Supabase project'), findsOneWidget);
+    expect(find.textContaining('SUPABASE_URL'), findsOneWidget);
   });
 }
