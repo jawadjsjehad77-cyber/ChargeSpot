@@ -1,8 +1,8 @@
-// ignore_for_file: deprecated_member_use
+// ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures, unnecessary_underscores
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import '../../core/services/app_repository.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_widgets.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -21,110 +21,151 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  String _vehicle = 'Add your vehicle';
+  late Future<List<Map<String, dynamic>>> _vehicles;
+  late Future<List<Map<String, dynamic>>> _sessions;
+  late Future<String> _notifications;
 
   @override
   void initState() {
     super.initState();
-    _loadVehicle();
+    _reload();
   }
 
-  Future<void> _loadVehicle() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (mounted) {
-      setState(
-        () => _vehicle = prefs.getString('cs_vehicle') ?? 'Add your vehicle',
-      );
-    }
+  void _reload() {
+    _vehicles = AppRepository().vehicles();
+    _sessions = AppRepository().sessions();
+    _notifications = AppRepository().notificationPreference();
   }
 
-  Future<void> _editVehicle() async {
-    final controller = TextEditingController(
-      text: _vehicle == 'Add your vehicle' ? '' : _vehicle,
-    );
-    final value = await showDialog<String>(
+  String get _initials => widget.userName
+      .trim()
+      .split(RegExp(r'\s+'))
+      .take(2)
+      .where((s) => s.isNotEmpty)
+      .map((s) => s[0].toUpperCase())
+      .join();
+
+  Future<void> _addVehicle() async {
+    final make = TextEditingController();
+    final model = TextEditingController();
+    final year = TextEditingController();
+    final plate = TextEditingController();
+
+    final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('My vehicle'),
-        content: TextField(
-          controller: controller,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Vehicle model',
-            hintText: 'e.g. Tesla Model 3',
+        title: const Text('Add vehicle'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: make,
+                decoration: const InputDecoration(
+                  labelText: 'Make (e.g. Tesla)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: model,
+                decoration: const InputDecoration(
+                  labelText: 'Model (e.g. Model 3)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: year,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Year (optional)'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: plate,
+                decoration: const InputDecoration(
+                  labelText: 'Plate (optional)',
+                ),
+              ),
+            ],
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(
+              context,
+              make.text.trim().isNotEmpty && model.text.trim().isNotEmpty,
+            ),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    controller.dispose();
-    if (value == null) return;
 
-    final prefs = await SharedPreferences.getInstance();
-    if (value.isEmpty) {
-      await prefs.remove('cs_vehicle');
-    } else {
-      await prefs.setString('cs_vehicle', value);
+    if (result == true) {
+      try {
+        await AppRepository().addVehicle(
+          make: make.text.trim(),
+          model: model.text.trim(),
+          year: year.text.trim().isEmpty ? null : year.text.trim(),
+          plate: plate.text.trim().isEmpty ? null : plate.text.trim(),
+        );
+        if (mounted) setState(_reload);
+      } catch (e) {
+        if (mounted)
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Could not save vehicle: $e')));
+      }
     }
-    if (mounted) {
-      setState(() => _vehicle = value.isEmpty ? 'Add your vehicle' : value);
-    }
+
+    make.dispose();
+    model.dispose();
+    year.dispose();
+    plate.dispose();
   }
 
-  void _showNotificationsInfo() {
-    showDialog<void>(
+  Future<void> _chooseNotifications(String current) async {
+    final value = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Charging notifications'),
-        content: const Text(
-          'Push alerts and live charger status require an integration with '
-          'the charging network operator. They are not connected in this '
-          'version, so check the operator app for live updates.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+      builder: (context) => SimpleDialog(
+        title: const Text('Notification preferences'),
+        children: [
+          RadioListTile<String>(
+            value: 'off',
+            groupValue: current,
+            title: const Text('Turn notifications off'),
+            onChanged: (v) => Navigator.pop(context, v),
+          ),
+          RadioListTile<String>(
+            value: 'session_end',
+            groupValue: current,
+            title: const Text('Notify me when a session ends'),
+            onChanged: (v) => Navigator.pop(context, v),
+          ),
+          RadioListTile<String>(
+            value: 'all_changes',
+            groupValue: current,
+            title: const Text('Notify me about all session changes'),
+            onChanged: (v) => Navigator.pop(context, v),
           ),
         ],
       ),
     );
-  }
 
-  void _showHelp() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Help & support'),
-        content: const Text(
-          'Search by station name, city, or operator. Open a station to view '
-          'its listed connector and power, then use Get directions to open '
-          'Google Maps. Confirm availability and pricing with the operator '
-          'before travelling.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String get _initials {
-    final parts = widget.userName.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts.first.isEmpty) return 'CS';
-    return parts.take(2).map((part) => part[0].toUpperCase()).join();
+    if (value != null) {
+      try {
+        await AppRepository().setNotificationPreference(value);
+        if (mounted) setState(_reload);
+      } catch (e) {
+        if (mounted)
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not save preference: $e')),
+          );
+      }
+    }
   }
 
   @override
@@ -138,10 +179,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: ListTile(
               contentPadding: const EdgeInsets.all(14),
               leading: CircleAvatar(
-                radius: 27,
+                radius: 28,
                 backgroundColor: AppTheme.navy,
                 child: Text(
-                  _initials,
+                  _initials.isEmpty ? 'CS' : _initials,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
@@ -150,55 +191,179 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               title: Text(
                 widget.userName,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               subtitle: Text(widget.userEmail),
             ),
           ),
+          const SizedBox(height: 14),
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: _sessions,
+            builder: (context, sessionSnapshot) =>
+                FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _vehicles,
+                  builder: (context, vehicleSnapshot) => Row(
+                    children: [
+                      Expanded(
+                        child: _stat(
+                          'Total sessions',
+                          sessionSnapshot.data?.length.toString() ?? '—',
+                          Icons.bolt,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _stat(
+                          'My vehicles',
+                          vehicleSnapshot.data?.length.toString() ?? '—',
+                          Icons.directions_car,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+          ),
+          const SizedBox(height: 22),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'My vehicles',
+                style: TextStyle(
+                  color: AppTheme.navy,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _addVehicle,
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Add vehicle'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 112,
+            child: FutureBuilder<List<Map<String, dynamic>>>(
+              future: _vehicles,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final items = snapshot.data ?? [];
+                if (items.isEmpty) {
+                  return InfoCard(
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.directions_car_outlined,
+                          color: AppTheme.muted,
+                        ),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Text(
+                            'No vehicles yet. Add your first car.',
+                            style: TextStyle(color: AppTheme.muted),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _addVehicle,
+                          child: const Text('Add'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                return ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    final car = items[index];
+                    return Container(
+                      width: 220,
+                      padding: const EdgeInsets.all(13),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: AppTheme.border),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.electric_car,
+                            color: AppTheme.greenDark,
+                            size: 28,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${car['make']} ${car['model']}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.navy,
+                                  ),
+                                ),
+                                Text(
+                                  car['year']?.toString() ?? 'Electric vehicle',
+                                  style: const TextStyle(
+                                    color: AppTheme.muted,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
           const SizedBox(height: 22),
           const Text(
-            'Account',
+            'Preferences',
             style: TextStyle(
               color: AppTheme.navy,
-              fontSize: 15,
+              fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.directions_car_outlined),
-                  title: const Text('My vehicle'),
-                  subtitle: Text(_vehicle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _editVehicle,
-                ),
-                const Divider(height: 1),
-                ListTile(
+            child: FutureBuilder<String>(
+              future: _notifications,
+              builder: (context, snapshot) {
+                final mode = snapshot.data ?? 'all_changes';
+                final label = mode == 'off'
+                    ? 'Off'
+                    : mode == 'session_end'
+                    ? 'Session ends'
+                    : 'All session changes';
+                return ListTile(
                   leading: const Icon(Icons.notifications_outlined),
                   title: const Text('Notifications'),
-                  subtitle: const Text('Operator alerts are not connected'),
+                  subtitle: Text(label),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: _showNotificationsInfo,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.help_outline),
-                  title: const Text('Help & support'),
-                  subtitle: const Text('How to find and navigate to chargers'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: _showHelp,
-                ),
-              ],
+                  onTap: () => _chooseNotifications(mode),
+                );
+              },
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 18),
           SizedBox(
             height: 50,
             child: OutlinedButton.icon(
-              onPressed: () async => widget.onSignOut(),
+              onPressed: widget.onSignOut,
               icon: const Icon(Icons.logout),
               label: const Text('Sign out'),
               style: OutlinedButton.styleFrom(
@@ -207,11 +372,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           const Text(
             'ChargeSpot · Saudi Arabia',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppTheme.muted, fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stat(String label, String value, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppTheme.border),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: AppTheme.greenDark),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.navy,
+                  ),
+                ),
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+                ),
+              ],
+            ),
           ),
         ],
       ),

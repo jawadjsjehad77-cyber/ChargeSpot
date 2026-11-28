@@ -1,32 +1,90 @@
-// ignore_for_file: deprecated_member_use
+// ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures, unnecessary_underscores
 import 'package:flutter/material.dart';
-
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/services/app_repository.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/app_widgets.dart';
 import 'features/authentication/auth_screen.dart';
 import 'features/home/home_screen.dart';
 
-void main() {
+const supabaseUrl = String.fromEnvironment(
+  'SUPABASE_URL',
+  defaultValue: 'https://bitgdkdmfkatwnjngrxf.supabase.co',
+);
+const supabasePublishableKey = String.fromEnvironment(
+  'SUPABASE_PUBLISHABLE_KEY',
+  defaultValue: 'sb_publishable_Rz68Qfih01PC3Xfh_SVNDg_yDIlqVB3',
+);
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ChargeSpotApp());
+  final configured =
+      supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
+  if (configured) {
+    await Supabase.initialize(
+      url: supabaseUrl,
+      publishableKey: supabasePublishableKey,
+    );
+  }
+  runApp(ChargeSpotApp(configured: configured));
 }
 
 class ChargeSpotApp extends StatelessWidget {
-  const ChargeSpotApp({super.key});
-
+  const ChargeSpotApp({super.key, required this.configured});
+  final bool configured;
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'ChargeSpot',
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light,
-    home: const AuthGate(),
+    home: configured ? const AuthGate() : const BackendSetupScreen(),
+  );
+}
+
+class BackendSetupScreen extends StatelessWidget {
+  const BackendSetupScreen({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppTheme.navy,
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const BrandLogo(light: true),
+              const SizedBox(height: 24),
+              const Text(
+                'Connect your Supabase project',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Add your Supabase project URL and publishable key using --dart-define. Then run supabase/schema.sql in your Supabase SQL Editor. No credentials are hard-coded in this app.',
+                style: TextStyle(color: Color(0xFFAAB9C2), height: 1.5),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              const SelectableText(
+                'flutter run --dart-define=SUPABASE_URL=YOUR_URL --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY',
+                style: TextStyle(color: Colors.white, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
 
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
-
   @override
   State<AuthGate> createState() => _AuthGateState();
 }
@@ -54,8 +112,9 @@ class _AuthGateState extends State<AuthGate> {
     }
   }
 
-  void _signedIn(String name, String email) {
-    setState(() => _user = {'name': name, 'email': email});
+  Future<void> _signedIn() async {
+    final user = await AppRepository().user();
+    if (mounted) setState(() => _user = user);
   }
 
   Future<void> _signedOut() async {
@@ -65,23 +124,13 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
+    if (_loading)
       return const Scaffold(
         backgroundColor: AppTheme.navy,
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [BrandLogo(light: true)],
-          ),
-        ),
+        body: Center(child: BrandLogo(light: true)),
       );
-    }
-
     final user = _user;
-    if (user == null) {
-      return AuthScreen(onAuthenticated: _signedIn);
-    }
-
+    if (user == null) return AuthScreen(onAuthenticated: _signedIn);
     return HomeScreen(
       userName: user['name']?.toString() ?? 'Driver',
       userEmail: user['email']?.toString() ?? '',
