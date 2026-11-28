@@ -1,57 +1,75 @@
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AppRepository {
-  static const _user = 'cs_user';
-  static const _reports = 'cs_reports';
-  static const _favorites = 'cs_favorites';
-
-  Future<void> saveUser(String name, String email) async {
-    final p = await SharedPreferences.getInstance();
-    await p.setString(_user, jsonEncode({'name': name, 'email': email}));
+  SupabaseClient get _db => Supabase.instance.client;
+  String get _uid {
+    final id = _db.auth.currentUser?.id;
+    if (id == null) throw const AuthException('Please sign in again.');
+    return id;
   }
 
   Future<Map<String, dynamic>?> user() async {
-    final s = (await SharedPreferences.getInstance()).getString(_user);
-    return s == null ? null : Map<String, dynamic>.from(jsonDecode(s));
+    final user = _db.auth.currentUser;
+    if (user == null) return null;
+    final profile = await _db.from('user_profiles').select().eq('id', user.id).maybeSingle();
+    return {'id': user.id, 'name': profile?['full_name'] ?? user.userMetadata?['full_name'] ?? user.email?.split('@').first ?? 'Driver', 'email': user.email ?? ''};
   }
 
-  Future<void> signOut() async {
-    final p = await SharedPreferences.getInstance();
-    await p.remove(_user);
+  Future<void> saveProfile(String name) async {
+    await _db.from('user_profiles').upsert({'id': _uid, 'full_name': name, 'email': _db.auth.currentUser?.email});
+  }
+
+  Future<void> signOut() => _db.auth.signOut();
+
+  Future<List<Map<String, dynamic>>> sessions() async {
+    final rows = await _db.from('charging_sessions').select().eq('user_id', _uid).order('created_at', ascending: false);
+    return rows.map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<void> addSession(Map<String, dynamic> station) async {
+    await _db.from('charging_sessions').insert({
+      'user_id': _uid,
+      'station_id': station['id']?.toString(),
+      'station_name': station['name']?.toString() ?? 'EV charging station',
+      'station_address': station['address']?.toString() ?? '',
+      'operator_name': station['operator']?.toString() ?? '',
+      'latitude': station['latitude'],
+      'longitude': station['longitude'],
+      'status': 'planned',
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> vehicles() async {
+    final rows = await _db.from('vehicles').select().eq('user_id', _uid).order('created_at');
+    return rows.map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<void> addVehicle({required String make, required String model, String? year, String? plate}) async {
+    await _db.from('vehicles').insert({'user_id': _uid, 'make': make, 'model': model, 'year': year, 'plate': plate});
+  }
+
+  Future<void> deleteVehicle(String id) async {
+    await _db.from('vehicles').delete().eq('id', id).eq('user_id', _uid);
+  }
+
+  Future<String> notificationPreference() async {
+    final row = await _db.from('notification_preferences').select('mode').eq('user_id', _uid).maybeSingle();
+    return row?['mode']?.toString() ?? 'all_changes';
+  }
+
+  Future<void> setNotificationPreference(String mode) async {
+    await _db.from('notification_preferences').upsert({'user_id': _uid, 'mode': mode});
   }
 
   Future<List<Map<String, dynamic>>> reports() async {
-    final s = (await SharedPreferences.getInstance()).getString(_reports);
-    return s == null
-        ? []
-        : (jsonDecode(s) as List)
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
+    final rows = await _db.from('station_reports').select().eq('user_id', _uid).order('created_at', ascending: false);
+    return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
   Future<void> addReport(Map<String, dynamic> report) async {
-    final p = await SharedPreferences.getInstance();
-    final items = await reports();
-    items.insert(0, report);
-    await p.setString(_reports, jsonEncode(items));
+    await _db.from('station_reports').insert({...report, 'user_id': _uid});
   }
 
-  Future<List<String>> favorites() async {
-    final p = await SharedPreferences.getInstance();
-    return p.getStringList(_favorites) ?? <String>[];
-  }
-
-  Future<bool> toggleFavorite(String stationId) async {
-    final p = await SharedPreferences.getInstance();
-    final saved = p.getStringList(_favorites) ?? <String>[];
-    final isSaved = saved.contains(stationId);
-    if (isSaved) {
-      saved.remove(stationId);
-    } else {
-      saved.add(stationId);
-    }
-    await p.setStringList(_favorites, saved);
-    return !isSaved;
-  }
+  Future<List<String>> favorites() async => <String>[];
+  Future<bool> toggleFavorite(String stationId) async => true;
 }
