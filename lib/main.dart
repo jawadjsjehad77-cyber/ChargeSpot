@@ -8,7 +8,7 @@ import 'features/authentication/auth_screen.dart';
 import 'features/home/home_screen.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'));
+const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: String.fromEnvironment('SUPABASE_ANON_KEY'));
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,13 +56,13 @@ class BackendSetupScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Add your Supabase project URL and anon key using --dart-define. Then run supabase/schema.sql in your Supabase SQL Editor. No credentials are hard-coded in this app.',
+                'Add your Supabase project URL and publishable key using --dart-define. Then run supabase/schema.sql in your Supabase SQL Editor. No credentials are hard-coded in this app.',
                 style: TextStyle(color: Color(0xFFAAB9C2), height: 1.5),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 18),
               const SelectableText(
-                'flutter run --dart-define=SUPABASE_URL=YOUR_URL --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_ANON_KEY',
+                'flutter run --dart-define=SUPABASE_URL=YOUR_URL --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY',
                 style: TextStyle(color: Colors.white, fontSize: 11),
               ),
             ],
