@@ -39,7 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   String get _initials => widget.userName
       .trim()
-      .split(RegExp(r'\s+'))
+      .split(RegExp(r'\\s+'))
       .take(2)
       .where((s) => s.isNotEmpty)
       .map((s) => s[0].toUpperCase())
@@ -61,16 +61,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               TextField(
                 controller: make,
-                decoration: const InputDecoration(
-                  labelText: 'Make (e.g. Tesla)',
-                ),
+                decoration: const InputDecoration(labelText: 'Make (e.g. Tesla)'),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: model,
-                decoration: const InputDecoration(
-                  labelText: 'Model (e.g. Model 3)',
-                ),
+                decoration: const InputDecoration(labelText: 'Model (e.g. Model 3)'),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -81,9 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 10),
               TextField(
                 controller: plate,
-                decoration: const InputDecoration(
-                  labelText: 'Plate (optional)',
-                ),
+                decoration: const InputDecoration(labelText: 'Plate (optional)'),
               ),
             ],
           ),
@@ -114,10 +108,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
         if (mounted) setState(_reload);
       } catch (e) {
-        if (mounted)
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Could not save vehicle: $e')));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not save vehicle: $e')),
+          );
+        }
       }
     }
 
@@ -125,6 +120,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
     model.dispose();
     year.dispose();
     plate.dispose();
+  }
+
+  void _showVehicleDetails(Map<String, dynamic> car) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        Widget detail(String label, String? value) => ListTile(
+          dense: true,
+          title: Text(label, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+          subtitle: Text(
+            value == null || value.trim().isEmpty ? 'Not provided' : value,
+            style: const TextStyle(color: AppTheme.navy, fontWeight: FontWeight.w700),
+          ),
+        );
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${car['make']} ${car['model']}',
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.navy),
+                ),
+                const SizedBox(height: 8),
+                detail('Make', car['make']?.toString()),
+                detail('Model', car['model']?.toString()),
+                detail('Year', car['year']?.toString()),
+                detail('Plate number', car['plate']?.toString()),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _chooseNotifications(String current) async {
@@ -160,10 +193,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await AppRepository().setNotificationPreference(value);
         if (mounted) setState(_reload);
       } catch (e) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Could not save preference: $e')),
           );
+        }
       }
     }
   }
@@ -172,220 +206,166 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Profile'), centerTitle: true),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        children: [
-          Card(
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(14),
-              leading: CircleAvatar(
-                radius: 28,
-                backgroundColor: AppTheme.navy,
-                child: Text(
-                  _initials.isEmpty ? 'CS' : _initials,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              title: Text(
-                widget.userName,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-              subtitle: Text(widget.userEmail),
-            ),
-          ),
-          const SizedBox(height: 14),
-          FutureBuilder<List<Map<String, dynamic>>>(
-            future: _sessions,
-            builder: (context, sessionSnapshot) =>
-                FutureBuilder<List<Map<String, dynamic>>>(
-                  future: _vehicles,
-                  builder: (context, vehicleSnapshot) => Row(
-                    children: [
-                      Expanded(
-                        child: _stat(
-                          'Total sessions',
-                          sessionSnapshot.data?.length.toString() ?? '—',
-                          Icons.bolt,
+      body: LayoutBuilder(
+        builder: (context, constraints) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: constraints.maxWidth,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Card(
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.all(12),
+                      leading: CircleAvatar(
+                        radius: 26,
+                        backgroundColor: AppTheme.navy,
+                        child: Text(
+                          _initials.isEmpty ? 'CS' : _initials,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _stat(
-                          'My vehicles',
-                          vehicleSnapshot.data?.length.toString() ?? '—',
-                          Icons.directions_car,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-          ),
-          const SizedBox(height: 22),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'My vehicles',
-                style: TextStyle(
-                  color: AppTheme.navy,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _addVehicle,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add vehicle'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 112,
-            child: FutureBuilder<List<Map<String, dynamic>>>(
-              future: _vehicles,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final items = snapshot.data ?? [];
-                if (items.isEmpty) {
-                  return InfoCard(
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.directions_car_outlined,
-                          color: AppTheme.muted,
-                        ),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Text(
-                            'No vehicles yet. Add your first car.',
-                            style: TextStyle(color: AppTheme.muted),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: _addVehicle,
-                          child: const Text('Add'),
-                        ),
-                      ],
+                      title: Text(widget.userName, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: Text(widget.userEmail, maxLines: 1, overflow: TextOverflow.ellipsis),
                     ),
-                  );
-                }
-                return ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: items.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
-                  itemBuilder: (context, index) {
-                    final car = items[index];
-                    return Container(
-                      width: 220,
-                      padding: const EdgeInsets.all(13),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: AppTheme.border),
-                      ),
-                      child: Row(
+                  ),
+                  const SizedBox(height: 10),
+                  FutureBuilder<List<Map<String, dynamic>>>(
+                    future: _sessions,
+                    builder: (context, sessionSnapshot) => FutureBuilder<List<Map<String, dynamic>>>(
+                      future: _vehicles,
+                      builder: (context, vehicleSnapshot) => Row(
                         children: [
-                          const Icon(
-                            Icons.electric_car,
-                            color: AppTheme.greenDark,
-                            size: 28,
-                          ),
+                          Expanded(child: _stat('Total sessions', sessionSnapshot.data?.length.toString() ?? '—', Icons.bolt)),
                           const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${car['make']} ${car['model']}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppTheme.navy,
-                                  ),
-                                ),
-                                Text(
-                                  car['year']?.toString() ?? 'Electric vehicle',
-                                  style: const TextStyle(
-                                    color: AppTheme.muted,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          Expanded(child: _stat('My vehicles', vehicleSnapshot.data?.length.toString() ?? '—', Icons.directions_car)),
                         ],
                       ),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 22),
-          const Text(
-            'Preferences',
-            style: TextStyle(
-              color: AppTheme.navy,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: FutureBuilder<String>(
-              future: _notifications,
-              builder: (context, snapshot) {
-                final mode = snapshot.data ?? 'all_changes';
-                final label = mode == 'off'
-                    ? 'Off'
-                    : mode == 'session_end'
-                    ? 'Session ends'
-                    : 'All session changes';
-                return ListTile(
-                  leading: const Icon(Icons.notifications_outlined),
-                  title: const Text('Notifications'),
-                  subtitle: Text(label),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _chooseNotifications(mode),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 18),
-          SizedBox(
-            height: 50,
-            child: OutlinedButton.icon(
-              onPressed: widget.onSignOut,
-              icon: const Icon(Icons.logout),
-              label: const Text('Sign out'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.danger,
-                side: const BorderSide(color: AppTheme.danger),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('My vehicles', style: TextStyle(color: AppTheme.navy, fontSize: 16, fontWeight: FontWeight.w800)),
+                      TextButton.icon(onPressed: _addVehicle, icon: const Icon(Icons.add, size: 18), label: const Text('Add vehicle')),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    height: 94,
+                    child: FutureBuilder<List<Map<String, dynamic>>>(
+                      future: _vehicles,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+                        final items = snapshot.data ?? [];
+                        if (items.isEmpty) {
+                          return InfoCard(
+                            child: Row(
+                              children: [
+                                const Icon(Icons.directions_car_outlined, color: AppTheme.muted),
+                                const SizedBox(width: 10),
+                                const Expanded(child: Text('No vehicles yet. Add your first car.', style: TextStyle(color: AppTheme.muted))),
+                                TextButton(onPressed: _addVehicle, child: const Text('Add')),
+                              ],
+                            ),
+                          );
+                        }
+                        return ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: items.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 10),
+                          itemBuilder: (context, index) {
+                            final car = items[index];
+                            return SizedBox(
+                              width: 220,
+                              child: Material(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(15),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(15),
+                                  onTap: () => _showVehicleDetails(car),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(15),
+                                      border: Border.all(color: AppTheme.border),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.electric_car, color: AppTheme.greenDark, size: 28),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text('${car['make']} ${car['model']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: AppTheme.navy)),
+                                              Text(car['year']?.toString() ?? 'Electric vehicle', style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
+                                            ],
+                                          ),
+                                        ),
+                                        const Icon(Icons.chevron_right, color: AppTheme.muted, size: 18),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Preferences', style: TextStyle(color: AppTheme.navy, fontSize: 16, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 6),
+                  Card(
+                    child: FutureBuilder<String>(
+                      future: _notifications,
+                      builder: (context, snapshot) {
+                        final mode = snapshot.data ?? 'all_changes';
+                        final label = mode == 'off' ? 'Off' : mode == 'session_end' ? 'Session ends' : 'All session changes';
+                        return ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.notifications_outlined),
+                          title: const Text('Notifications'),
+                          subtitle: Text(label),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _chooseNotifications(mode),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 46,
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onSignOut,
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Sign out'),
+                      style: OutlinedButton.styleFrom(foregroundColor: AppTheme.danger, side: const BorderSide(color: AppTheme.danger)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('ChargeSpot · Saudi Arabia', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 10)),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 18),
-          const Text(
-            'ChargeSpot · Saudi Arabia',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppTheme.muted, fontSize: 10),
-          ),
-        ],
+        ),
       ),
     );
   }
 
   Widget _stat(String label, String value, IconData icon) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: AppTheme.border),
@@ -399,18 +379,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.navy,
-                  ),
-                ),
-                Text(
-                  label,
-                  style: const TextStyle(fontSize: 10, color: AppTheme.muted),
-                ),
+                Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+                Text(label, style: const TextStyle(fontSize: 10, color: AppTheme.muted)),
               ],
             ),
           ),
