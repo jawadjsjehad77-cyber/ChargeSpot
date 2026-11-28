@@ -71,7 +71,7 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _forgotPassword() async {
-    if (!InputValidators.email(_email.text.trim()).isEmpty) {
+    if (InputValidators.email(_email.text.trim()) != null) {
       _message('Enter a valid email address first.');
       return;
     }
