@@ -129,7 +129,7 @@ class _ExplorePage extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const BrandLogo(),
+                    const BrandLogo(light: true),
                     IconButton.filledTonal(
                       onPressed: () => showDialog<void>(
                         context: context,
