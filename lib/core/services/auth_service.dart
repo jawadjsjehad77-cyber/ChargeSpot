@@ -2,16 +2,22 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
   SupabaseClient get _auth => Supabase.instance.client;
-  Future<void> signUp({
+
+  Future<bool> signUp({
     required String name,
     required String email,
     required String password,
   }) async {
-    await _auth.auth.signUp(
+    final response = await _auth.auth.signUp(
       email: email.trim(),
       password: password,
       data: {'full_name': name.trim()},
     );
+
+    // Supabase returns an empty identities list for an email that already
+    // belongs to an account, rather than creating another account.
+    final identities = response.user?.identities;
+    return identities == null || identities.isNotEmpty;
   }
 
   Future<void> verifySignupOtp({
