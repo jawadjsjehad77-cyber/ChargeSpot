@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures, unnecessary_underscores
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/app_repository.dart';
@@ -57,13 +58,21 @@ class _AuthScreenState extends State<AuthScreen> {
     final auth = AuthService();
     if (_creating) {
       await _run(() async {
-        await auth.signUp(
+        final accountCreated = await auth.signUp(
           name: _name.text,
           email: _email.text,
           password: _password.text,
         );
+        if (!accountCreated) {
+          if (mounted) setState(() => _creating = false);
+          if (mounted) {
+            _message('An account with this email already exists. Please sign in instead.');
+          }
+          return;
+        }
+        _otp.clear();
         if (mounted) setState(() => _awaitingOtp = true);
-        if (mounted) _message('We sent a verification code to your email.');
+        if (mounted) _message('We sent a 6-digit verification code to your email.');
       });
     } else {
       await _run(() async {
@@ -148,12 +157,130 @@ class _AuthScreenState extends State<AuthScreen> {
                       TextFormField(
                         controller: _otp,
                         keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(6),
+                        ],
+                        maxLength: 6,
                         decoration: const InputDecoration(
-                          labelText: 'Email verification code',
+                          labelText: '6-digit email verification code',
                           prefixIcon: Icon(Icons.verified_outlined, size: 24),
+                          counterText: '',
                         ),
-                        validator: (v) => (v == null || v.trim().length < 6)
-                            ? 'Enter the code from your email'
+                        validator: (v) =>
+                            (v == null || !RegExp(r'^\\d{6}
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: _busy ? null : _verify,
+                          child: Text(_busy ? 'Please wait…' : 'Verify email'),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _run(
+                                () =>
+                                    AuthService().resendSignupOtp(_email.text),
+                              ),
+                        child: const Text('Resend code'),
+                      ),
+                    ] else ...[
+                      if (_creating) ...[
+                        TextFormField(
+                          controller: _name,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            labelText: 'Full name',
+                            prefixIcon: Icon(Icons.person_outline),
+                          ),
+                          validator: (v) => (v == null || v.trim().length < 2)
+                              ? 'Enter your name'
+                              : null,
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      TextFormField(
+                        controller: _email,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                          labelText: 'Email address',
+                          prefixIcon: Icon(Icons.email_outlined, size: 26),
+                        ),
+                        validator: InputValidators.email,
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _password,
+                        obscureText: _hidePassword,
+                        decoration: InputDecoration(
+                          labelText: 'Password',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            onPressed: () =>
+                                setState(() => _hidePassword = !_hidePassword),
+                            icon: Icon(
+                              _hidePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
+                        ),
+                        validator: InputValidators.password,
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: _busy ? null : _submit,
+                          child: Text(
+                            _busy
+                                ? 'Please wait…'
+                                : (_creating ? 'Create account' : 'Sign in'),
+                          ),
+                        ),
+                      ),
+                      if (!_creating)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _busy ? null : _forgotPassword,
+                            child: const Text('Forgot password?'),
+                          ),
+                        ),
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() => _creating = !_creating),
+                        child: Text(
+                          _creating
+                              ? 'Already have an account? Sign in'
+                              : 'New to ChargeSpot? Create an account',
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    const InfoCard(
+                      child: Text(
+                        'Your account and personal data are stored securely in your connected Supabase project. Never share your password or verification code.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppTheme.muted, fontSize: 11),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+).hasMatch(v.trim()))
+                            ? 'Enter all 6 digits from your email'
                             : null,
                       ),
                       const SizedBox(height: 16),
