@@ -37,7 +37,7 @@ class _AuthScreenState extends State<AuthScreen> {
         .replaceAll(RegExp(r'[._-]+'), ' ')
         .split(' ')
         .where((part) => part.isNotEmpty)
-        .map((part) => '\${part[0].toUpperCase()}\${part.substring(1)}')
+        .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
         .join(' ');
   }
 
