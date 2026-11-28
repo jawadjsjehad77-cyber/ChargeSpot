@@ -7,7 +7,10 @@ import 'core/widgets/app_widgets.dart';
 import 'features/authentication/auth_screen.dart';
 import 'features/home/home_screen.dart';
 
-const supabaseUrl = String.fromEnvironment('SUPABASE_URL', defaultValue: 'https://bitgdkdmfkatwnjngrxf.supabase.co');
+const supabaseUrl = String.fromEnvironment(
+  'SUPABASE_URL',
+  defaultValue: 'https://bitgdkdmfkatwnjngrxf.supabase.co',
+);
 const supabasePublishableKey = String.fromEnvironment(
   'SUPABASE_PUBLISHABLE_KEY',
   defaultValue: 'sb_publishable_Rz68Qfih01PC3Xfh_SVNDg_yDIlqVB3',
