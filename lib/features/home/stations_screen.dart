@@ -348,6 +348,17 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
     }
   }
 
+
+  Future<void> _openSource() async {
+    final opened =
+        await MapsService.openSource(widget.station['sourceUrl'].toString());
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the source listing.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final station = widget.station;
@@ -505,6 +516,12 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
                       icon: const Icon(Icons.open_in_new),
                       label: Text('Open ${station['operator']} website'),
                     ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextButton.icon(
+                    onPressed: _openSource,
+                    icon: const Icon(Icons.source_outlined, size: 17),
+                    label: const Text('View source listing'),
                   ),
                 ],
               ),
