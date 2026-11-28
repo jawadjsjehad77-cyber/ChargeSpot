@@ -144,7 +144,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         controller: _passwordController,
                         obscureText: _hidePassword,
                         decoration: InputDecoration(
-                          labelText: 'Password',
+                          labelText: 'Demo password',
                           suffixIcon: IconButton(
                             onPressed: () =>
                                 setState(() => _hidePassword = !_hidePassword),
