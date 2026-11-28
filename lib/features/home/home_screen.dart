@@ -158,7 +158,7 @@ class _ExplorePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 38),
                 Text(
-                  'HELLO, ${userName.toUpperCase()}',
+                  'GOOD MORNING, ${userName.toUpperCase()}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
