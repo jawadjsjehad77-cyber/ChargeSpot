@@ -50,8 +50,8 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                 child: Text('Station issue'),
               ),
               DropdownMenuItem(
-                value: 'Payment issue',
-                child: Text('Payment issue'),
+                value: 'Location or directions',
+                child: Text('Location or directions'),
               ),
               DropdownMenuItem(
                 value: 'App feedback',
