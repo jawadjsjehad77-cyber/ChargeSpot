@@ -1,22 +1,34 @@
 # ChargeSpot
 
-Flutter EV charging station application based on the ChargeSpot Figma Make prototype.
+ChargeSpot is a Flutter EV charging-station finder focused on Saudi Arabia.
 
 ## Run locally
 
-1. Install Flutter (Dart SDK constraint: `^3.10.7`).
-2. Run `flutter pub get`.
-3. Run `flutter run`.
-4. Run checks with `flutter analyze` and `flutter test`.
+\`\`\`bash
+flutter pub get
+flutter run
+\`\`\`
 
-## Included
+Build an Android APK:
 
-- Splash, onboarding and validated sign-in screens.
-- Driver home, station search/filter, charging-session demo, activity/reports, wallet, profile and notifications.
-- Station-manager dashboard, station listing and maintenance issue demo.
-- Local persistence for demo profile and submitted reports using SharedPreferences.
-- Dummy station records in `test_data/stations.json`.
+\`\`\`bash
+flutter build apk --release
+\`\`\`
 
-## Demo limitations
+## What works
 
-This branch is a functional UI/demo foundation, not a production EV charging backend. Sign-in currently validates form input and stores a local demo profile; it does not authenticate credentials against a server. Charging progress, station availability, revenue, payments and notifications are sample/demo data. Real deployment requires an authenticated backend, a station/operator API (such as OCPP integration), maps/location provider, push-notification service and a PCI-compliant payment provider. Never store raw card details in this app.
+- Local on-device driver profile (no online authentication service).
+- Search and filter the Saudi station directory by station, city, operator, and fast-charging power.
+- Save and filter favourite stations.
+- Open nearby EV charging stations in Google Maps using the device's Google Maps app or browser.
+- Open turn-by-turn directions to a selected station.
+- Open the station operator's official website.
+- Save vehicle details and submit station reports locally.
+
+## Data and important limitations
+
+Station names, listed addresses, connector types, and rated power are sourced from the EVGulf Saudi charging directory. ROSHN Front and SASCO Aljazeera are also supported by EVIQ's official announcements. Directory information can change; users should confirm the location, connector compatibility, current availability, opening hours, and tariff with the operator before travelling.
+
+Google Maps is opened externally, so ChargeSpot does not need a Google Maps API key or an embedded map SDK.
+
+This version does **not** claim live connector availability, real-time prices, remote charger start/stop, payment processing, push notifications, or station-manager controls. Those require authenticated APIs and agreements with the charging network operators, plus a production backend. The app intentionally removes the non-functional wallet/card and simulated charging-session screens instead of presenting fake transactions or charger states.
