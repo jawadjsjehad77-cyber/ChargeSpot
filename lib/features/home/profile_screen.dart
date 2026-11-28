@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_widgets.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
