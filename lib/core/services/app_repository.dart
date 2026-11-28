@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppRepository {
-  static const _user = 'cs_user', _reports = 'cs_reports';
+  static const _user = 'cs_user', _reports = 'cs_reports', _favorites = 'cs_favorites';
   Future<void> saveUser(String name, String email) async {
     final p = await SharedPreferences.getInstance();
     await p.setString(_user, jsonEncode({'name': name, 'email': email}));
@@ -34,3 +34,21 @@ class AppRepository {
     await p.setString(_reports, jsonEncode(a));
   }
 }
+
+  Future<List<String>> favorites() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getStringList(_favorites) ?? <String>[];
+  }
+
+  Future<bool> toggleFavorite(String stationId) async {
+    final p = await SharedPreferences.getInstance();
+    final saved = p.getStringList(_favorites) ?? <String>[];
+    final isSaved = saved.contains(stationId);
+    if (isSaved) {
+      saved.remove(stationId);
+    } else {
+      saved.add(stationId);
+    }
+    await p.setStringList(_favorites, saved);
+    return !isSaved;
+  }
