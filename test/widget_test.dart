@@ -7,13 +7,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('ChargeSpot opens onboarding for a new demo user', (
+  testWidgets('ChargeSpot shows the Figma sign-in screen for a new user', (
     tester,
   ) async {
     await tester.pumpWidget(const ChargeSpotApp());
-    await tester.pump(const Duration(milliseconds: 800));
     await tester.pumpAndSettle();
 
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
     expect(find.textContaining('Charge smarter.'), findsOneWidget);
   });
 }
