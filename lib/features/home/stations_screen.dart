@@ -18,8 +18,21 @@ class _StationsScreenState extends State<StationsScreen> {
   final _searchController = TextEditingController();
   String _city = 'All cities';
   bool _fastOnly = false;
+  bool _favoritesOnly = false;
+  List<String> _favoriteIds = <String>[];
 
   @override
+  @override
+  void initState() {
+    super.initState();
+    _loadFavorites();
+  }
+
+  Future<void> _loadFavorites() async {
+    final ids = await AppRepository().favorites();
+    if (mounted) setState(() => _favoriteIds = ids);
+  }
+
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -42,7 +55,8 @@ class _StationsScreenState extends State<StationsScreen> {
       final power = station['power'] as int?;
       return searchable.contains(query) &&
           (_city == 'All cities' || station['city'] == _city) &&
-          (!_fastOnly || (power != null && power >= 75));
+          (!_fastOnly || (power != null && power >= 75)) &&
+          (!_favoritesOnly || _favoriteIds.contains(station['id'].toString()));
     }).toList();
 
     return Scaffold(
@@ -90,10 +104,21 @@ class _StationsScreenState extends State<StationsScreen> {
                 ),
               ),
               const SizedBox(width: 10),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            children: [
               FilterChip(
                 label: const Text('Fast charge'),
                 selected: _fastOnly,
                 onSelected: (value) => setState(() => _fastOnly = value),
+              ),
+              FilterChip(
+                label: const Text('Favourites'),
+                selected: _favoritesOnly,
+                onSelected: (value) => setState(() => _favoritesOnly = value),
               ),
             ],
           ),
@@ -136,12 +161,15 @@ class _StationsScreenState extends State<StationsScreen> {
                 padding: const EdgeInsets.only(bottom: 11),
                 child: _StationCard(
                   station: station,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => StationDetailsScreen(station: station),
-                    ),
-                  ),
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => StationDetailsScreen(station: station),
+                      ),
+                    );
+                    await _loadFavorites();
+                  },
                 ),
               ),
             ),
