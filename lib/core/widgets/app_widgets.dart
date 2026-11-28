@@ -2,6 +2,24 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key, this.size = 34});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: AppTheme.green,
+        borderRadius: BorderRadius.circular(size * .3),
+      ),
+      child: Icon(Icons.bolt, color: Colors.white, size: size * .55),
+    );
+  }
+}
+
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key, this.light = false});
   final bool light;
@@ -10,15 +28,7 @@ class BrandLogo extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 31,
-            height: 31,
-            decoration: BoxDecoration(
-              color: AppTheme.green,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(Icons.bolt, color: Colors.white, size: 20),
-          ),
+          const BrandMark(size: 31),
           const SizedBox(width: 8),
           Text(
             'ChargeSpot',
