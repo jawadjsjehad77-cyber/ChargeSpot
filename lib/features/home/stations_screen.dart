@@ -99,7 +99,7 @@ class _StationsScreenState extends State<StationsScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            '\${results.length} listed locations',
+            '${results.length} listed locations',
             style: const TextStyle(
               color: AppTheme.muted,
               fontSize: 12,
@@ -217,7 +217,7 @@ class _StationCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '\${station['address']} · \${station['city']}',
+                      '${station['address']} · ${station['city']}',
                       style: const TextStyle(
                         color: AppTheme.muted,
                         fontSize: 11,
@@ -225,7 +225,7 @@ class _StationCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '\${station['powerLabel']} · \${station['connector']}',
+                      '${station['powerLabel']} · ${station['connector']}',
                       style: const TextStyle(
                         color: AppTheme.text,
                         fontSize: 10,
@@ -404,7 +404,7 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    '\${station['address']} · \${station['city']}, Saudi Arabia',
+                    '${station['address']} · ${station['city']}, Saudi Arabia',
                     style: const TextStyle(
                       color: AppTheme.muted,
                       fontSize: 12,
@@ -475,7 +475,7 @@ class _StationDetailsScreenState extends State<StationDetailsScreen> {
                     child: OutlinedButton.icon(
                       onPressed: _openOperator,
                       icon: const Icon(Icons.open_in_new),
-                      label: Text('Open \${station['operator']} website'),
+                      label: Text('Open ${station['operator']} website'),
                     ),
                   ),
                 ],
