@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -6,29 +7,60 @@ class ChargingStationService {
   static const _endpoint = 'https://overpass-api.de/api/interpreter';
 
   Future<Position> currentPosition() async {
-    if (!await Geolocator.isLocationServiceEnabled()) {
-      throw Exception('Turn on location services to find nearby chargers.');
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      throw Exception(
+        'Location services are turned off on your device. Turn on GPS/location services and try again.',
+      );
     }
+
     var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.unableToDetermine) {
       permission = await Geolocator.requestPermission();
     }
+
     if (permission == LocationPermission.denied) {
       throw Exception(
-        'Location permission is required to find nearby chargers.',
+        'ChargeSpot does not have location permission. Allow location access for ChargeSpot in your device settings.',
       );
     }
     if (permission == LocationPermission.deniedForever) {
       throw Exception(
-        'Location permission is disabled. Enable it in app settings.',
+        'Location permission is blocked for ChargeSpot. Open app settings and allow location access.',
       );
     }
-    return Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 20),
-      ),
-    );
+
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 25),
+        ),
+      );
+    } on TimeoutException {
+      final lastPosition = await Geolocator.getLastKnownPosition();
+      if (lastPosition != null) return lastPosition;
+      rethrow;
+    } on LocationServiceDisabledException {
+      throw Exception(
+        'Location services were turned off. Turn on GPS/location services and try again.',
+      );
+    } on PermissionDeniedException {
+      final updatedPermission = await Geolocator.requestPermission();
+      if (updatedPermission == LocationPermission.denied ||
+          updatedPermission == LocationPermission.deniedForever) {
+        throw Exception(
+          'ChargeSpot cannot access your location. Check the app location permission in device settings.',
+        );
+      }
+      return Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 25),
+        ),
+      );
+    }
   }
 
   Future<List<Map<String, dynamic>>> nearbyStations({
@@ -48,7 +80,7 @@ class ChargingStationService {
         .timeout(const Duration(seconds: 35));
     if (response.statusCode != 200) {
       throw Exception(
-        'The charging-station directory is temporarily unavailable. Try again.',
+        'The charging-station directory is temporarily unavailable (HTTP ${response.statusCode}). Try again.',
       );
     }
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
