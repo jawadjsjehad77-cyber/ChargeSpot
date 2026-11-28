@@ -39,7 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   String get _initials => widget.userName
       .trim()
-      .split(RegExp(r'\\s+'))
+      .split(RegExp(r'\s+'))
       .take(2)
       .where((s) => s.isNotEmpty)
       .map((s) => s[0].toUpperCase())
