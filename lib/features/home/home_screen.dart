@@ -47,20 +47,20 @@ class _ExplorePageState extends State<_ExplorePage> {
   @override
   void initState() { super.initState(); _nearby = ChargingStationService().nearbyStations(); }
   void _refresh() => setState(() => _nearby = ChargingStationService().nearbyStations());
-
   void _openStations() => Navigator.push(context, MaterialPageRoute(builder: (_) => const StationsScreen())).then((_) { if (mounted) _refresh(); });
 
   Future<void> _notifications() async {
-    final current = await AppRepository().notificationPreference();
-    if (!mounted) return;
-    final selected = await showDialog<String>(context: context, builder: (context) => SimpleDialog(title: const Text('Notifications'), children: [
-      RadioListTile<String>(value: 'off', groupValue: current, title: const Text('Turn notifications off'), onChanged: (v) => Navigator.pop(context, v)),
-      RadioListTile<String>(value: 'session_end', groupValue: current, title: const Text('When a session ends'), onChanged: (v) => Navigator.pop(context, v)),
-      RadioListTile<String>(value: 'all_changes', groupValue: current, title: const Text('Any change in a session'), onChanged: (v) => Navigator.pop(context, v)),
-    ]));
-    if (selected != null) {
-      try { await AppRepository().setNotificationPreference(selected); }
-      catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save setting: $e'))); }
+    try {
+      final current = await AppRepository().notificationPreference();
+      if (!mounted) return;
+      final selected = await showDialog<String>(context: context, builder: (context) => SimpleDialog(title: const Text('Notifications'), children: [
+        RadioListTile<String>(value: 'off', groupValue: current, title: const Text('Turn notifications off'), onChanged: (v) => Navigator.pop(context, v)),
+        RadioListTile<String>(value: 'session_end', groupValue: current, title: const Text('When a session ends'), onChanged: (v) => Navigator.pop(context, v)),
+        RadioListTile<String>(value: 'all_changes', groupValue: current, title: const Text('Any change in a session'), onChanged: (v) => Navigator.pop(context, v)),
+      ]));
+      if (selected != null) await AppRepository().setNotificationPreference(selected);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not load or save notification setting: $e')));
     }
   }
 
@@ -87,7 +87,7 @@ class _ExplorePageState extends State<_ExplorePage> {
           if (stations.isEmpty) return const InfoCard(child: Text('No charging stations are listed near your current location. Try a wider search.', style: TextStyle(color: AppTheme.muted)));
           final station = stations.first;
           return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [const CircleAvatar(backgroundColor: AppTheme.lightGreen, child: Icon(Icons.ev_station, color: AppTheme.greenDark)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(station['name'].toString(), style: const TextStyle(color: AppTheme.navy, fontWeight: FontWeight.w800, fontSize: 15)), Text(station['operator'].toString(), style: const TextStyle(color: AppTheme.muted, fontSize: 11))])), const Icon(Icons.verified_outlined, color: AppTheme.greenDark)]),
+            Row(children: [const CircleAvatar(backgroundColor: AppTheme.lightGreen, child: Icon(Icons.ev_station, color: AppTheme.greenDark)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(station['name'].toString(), style: const TextStyle(color: AppTheme.navy, fontWeight: FontWeight.w800, fontSize: 15)), Text(station['operator'].toString(), style: const TextStyle(color: AppTheme.muted, fontSize: 11))])), const Icon(Icons.near_me_outlined, color: AppTheme.greenDark)]),
             const SizedBox(height: 12),
             Text(ChargingStationService.distanceLabel(station['distanceMeters'] as num), style: const TextStyle(color: AppTheme.greenDark, fontSize: 20, fontWeight: FontWeight.w800)),
             Text('${station['powerLabel']} · ${station['connector']}', style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
