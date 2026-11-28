@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures, unnecessary_underscores
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/services/app_repository.dart';
@@ -7,13 +8,13 @@ import 'features/authentication/auth_screen.dart';
 import 'features/home/home_screen.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY', defaultValue: String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'));
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final configured = supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+  final configured = supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
   if (configured) {
-    await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
+    await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
   }
   runApp(ChargeSpotApp(configured: configured));
 }
@@ -61,7 +62,7 @@ class BackendSetupScreen extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               const SelectableText(
-                'flutter run --dart-define=SUPABASE_URL=YOUR_URL --dart-define=SUPABASE_ANON_KEY=YOUR_ANON_KEY',
+                'flutter run --dart-define=SUPABASE_URL=YOUR_URL --dart-define=SUPABASE_PUBLISHABLE_KEY=YOUR_ANON_KEY',
                 style: TextStyle(color: Colors.white, fontSize: 11),
               ),
             ],
