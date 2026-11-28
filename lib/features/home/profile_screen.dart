@@ -61,12 +61,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               TextField(
                 controller: make,
-                decoration: const InputDecoration(labelText: 'Make (e.g. Tesla)'),
+                decoration: const InputDecoration(
+                  labelText: 'Make (e.g. Tesla)',
+                ),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: model,
-                decoration: const InputDecoration(labelText: 'Model (e.g. Model 3)'),
+                decoration: const InputDecoration(
+                  labelText: 'Model (e.g. Model 3)',
+                ),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -77,7 +81,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 10),
               TextField(
                 controller: plate,
-                decoration: const InputDecoration(labelText: 'Plate (optional)'),
+                decoration: const InputDecoration(
+                  labelText: 'Plate (optional)',
+                ),
               ),
             ],
           ),
@@ -109,9 +115,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (mounted) setState(_reload);
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not save vehicle: $e')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Could not save vehicle: $e')));
         }
       }
     }
@@ -129,10 +135,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context) {
         Widget detail(String label, String? value) => ListTile(
           dense: true,
-          title: Text(label, style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+          title: Text(
+            label,
+            style: const TextStyle(color: AppTheme.muted, fontSize: 12),
+          ),
           subtitle: Text(
             value == null || value.trim().isEmpty ? 'Not provided' : value,
-            style: const TextStyle(color: AppTheme.navy, fontWeight: FontWeight.w700),
+            style: const TextStyle(
+              color: AppTheme.navy,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         );
 
@@ -145,7 +157,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Text(
                   '${car['make']} ${car['model']}',
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.navy),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.navy,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 detail('Make', car['make']?.toString()),
@@ -225,33 +241,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         backgroundColor: AppTheme.navy,
                         child: Text(
                           _initials.isEmpty ? 'CS' : _initials,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                      title: Text(widget.userName, style: const TextStyle(fontWeight: FontWeight.w800)),
-                      subtitle: Text(widget.userEmail, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      title: Text(
+                        widget.userName,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(
+                        widget.userEmail,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
                   FutureBuilder<List<Map<String, dynamic>>>(
                     future: _sessions,
-                    builder: (context, sessionSnapshot) => FutureBuilder<List<Map<String, dynamic>>>(
-                      future: _vehicles,
-                      builder: (context, vehicleSnapshot) => Row(
-                        children: [
-                          Expanded(child: _stat('Total sessions', sessionSnapshot.data?.length.toString() ?? '—', Icons.bolt)),
-                          const SizedBox(width: 10),
-                          Expanded(child: _stat('My vehicles', vehicleSnapshot.data?.length.toString() ?? '—', Icons.directions_car)),
-                        ],
-                      ),
-                    ),
+                    builder: (context, sessionSnapshot) =>
+                        FutureBuilder<List<Map<String, dynamic>>>(
+                          future: _vehicles,
+                          builder: (context, vehicleSnapshot) => Row(
+                            children: [
+                              Expanded(
+                                child: _stat(
+                                  'Total sessions',
+                                  sessionSnapshot.data?.length.toString() ??
+                                      '—',
+                                  Icons.bolt,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _stat(
+                                  'My vehicles',
+                                  vehicleSnapshot.data?.length.toString() ??
+                                      '—',
+                                  Icons.directions_car,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                   ),
                   const SizedBox(height: 14),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('My vehicles', style: TextStyle(color: AppTheme.navy, fontSize: 16, fontWeight: FontWeight.w800)),
-                      TextButton.icon(onPressed: _addVehicle, icon: const Icon(Icons.add, size: 18), label: const Text('Add vehicle')),
+                      const Text(
+                        'My vehicles',
+                        style: TextStyle(
+                          color: AppTheme.navy,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _addVehicle,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Add vehicle'),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -260,18 +312,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: FutureBuilder<List<Map<String, dynamic>>>(
                       future: _vehicles,
                       builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
-                          return const Center(child: CircularProgressIndicator());
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
                         }
                         final items = snapshot.data ?? [];
                         if (items.isEmpty) {
                           return InfoCard(
                             child: Row(
                               children: [
-                                const Icon(Icons.directions_car_outlined, color: AppTheme.muted),
+                                const Icon(
+                                  Icons.directions_car_outlined,
+                                  color: AppTheme.muted,
+                                ),
                                 const SizedBox(width: 10),
-                                const Expanded(child: Text('No vehicles yet. Add your first car.', style: TextStyle(color: AppTheme.muted))),
-                                TextButton(onPressed: _addVehicle, child: const Text('Add')),
+                                const Expanded(
+                                  child: Text(
+                                    'No vehicles yet. Add your first car.',
+                                    style: TextStyle(color: AppTheme.muted),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: _addVehicle,
+                                  child: const Text('Add'),
+                                ),
                               ],
                             ),
                           );
@@ -279,7 +345,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         return ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: items.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 10),
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(width: 10),
                           itemBuilder: (context, index) {
                             final car = items[index];
                             return SizedBox(
@@ -294,23 +361,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(15),
-                                      border: Border.all(color: AppTheme.border),
+                                      border: Border.all(
+                                        color: AppTheme.border,
+                                      ),
                                     ),
                                     child: Row(
                                       children: [
-                                        const Icon(Icons.electric_car, color: AppTheme.greenDark, size: 28),
+                                        const Icon(
+                                          Icons.electric_car,
+                                          color: AppTheme.greenDark,
+                                          size: 28,
+                                        ),
                                         const SizedBox(width: 10),
                                         Expanded(
                                           child: Column(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
-                                              Text('${car['make']} ${car['model']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: AppTheme.navy)),
-                                              Text(car['year']?.toString() ?? 'Electric vehicle', style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
+                                              Text(
+                                                '${car['make']} ${car['model']}',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  color: AppTheme.navy,
+                                                ),
+                                              ),
+                                              Text(
+                                                car['year']?.toString() ??
+                                                    'Electric vehicle',
+                                                style: const TextStyle(
+                                                  color: AppTheme.muted,
+                                                  fontSize: 11,
+                                                ),
+                                              ),
                                             ],
                                           ),
                                         ),
-                                        const Icon(Icons.chevron_right, color: AppTheme.muted, size: 18),
+                                        const Icon(
+                                          Icons.chevron_right,
+                                          color: AppTheme.muted,
+                                          size: 18,
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -323,14 +417,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text('Preferences', style: TextStyle(color: AppTheme.navy, fontSize: 16, fontWeight: FontWeight.w800)),
+                  const Text(
+                    'Preferences',
+                    style: TextStyle(
+                      color: AppTheme.navy,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Card(
                     child: FutureBuilder<String>(
                       future: _notifications,
                       builder: (context, snapshot) {
                         final mode = snapshot.data ?? 'all_changes';
-                        final label = mode == 'off' ? 'Off' : mode == 'session_end' ? 'Session ends' : 'All session changes';
+                        final label = mode == 'off'
+                            ? 'Off'
+                            : mode == 'session_end'
+                            ? 'Session ends'
+                            : 'All session changes';
                         return ListTile(
                           dense: true,
                           leading: const Icon(Icons.notifications_outlined),
@@ -349,11 +454,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onPressed: widget.onSignOut,
                       icon: const Icon(Icons.logout),
                       label: const Text('Sign out'),
-                      style: OutlinedButton.styleFrom(foregroundColor: AppTheme.danger, side: const BorderSide(color: AppTheme.danger)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.danger,
+                        side: const BorderSide(color: AppTheme.danger),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text('ChargeSpot · Saudi Arabia', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 10)),
+                  const Text(
+                    'ChargeSpot · Saudi Arabia',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppTheme.muted, fontSize: 10),
+                  ),
                 ],
               ),
             ),
@@ -379,8 +491,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.navy)),
-                Text(label, style: const TextStyle(fontSize: 10, color: AppTheme.muted)),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.navy,
+                  ),
+                ),
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+                ),
               ],
             ),
           ),
