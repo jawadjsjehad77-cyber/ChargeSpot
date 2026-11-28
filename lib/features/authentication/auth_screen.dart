@@ -1,4 +1,4 @@
-// ignore: deprecated_member_use
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../core/services/app_repository.dart';
@@ -72,7 +72,9 @@ class _AuthScreenState extends State<AuthScreen> {
               'Welcome to ChargeSpot',
               style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
             ),
-            const Text('Create a local demo profile to explore the application.'),
+            const Text(
+              'Create a local demo profile to explore the application.',
+            ),
             const SizedBox(height: 22),
             Form(
               key: _formKey,
@@ -88,7 +90,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'Email address'),
+                    decoration: const InputDecoration(
+                      labelText: 'Email address',
+                    ),
                     validator: InputValidators.email,
                   ),
                   const SizedBox(height: 13),
@@ -100,7 +104,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       labelText: 'Demo password',
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _hidePassword ? Icons.visibility : Icons.visibility_off,
+                          _hidePassword
+                              ? Icons.visibility
+                              : Icons.visibility_off,
                         ),
                         onPressed: () {
                           setState(() => _hidePassword = !_hidePassword);
@@ -110,7 +116,9 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   const SizedBox(height: 20),
                   PrimaryButton(
-                    label: _isSubmitting ? 'Please wait...' : 'Continue in demo',
+                    label: _isSubmitting
+                        ? 'Please wait...'
+                        : 'Continue in demo',
                     onPressed: _isSubmitting ? null : _continueInDemo,
                   ),
                 ],

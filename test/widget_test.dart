@@ -7,7 +7,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('ChargeSpot opens onboarding for a new demo user', (tester) async {
+  testWidgets('ChargeSpot opens onboarding for a new demo user', (
+    tester,
+  ) async {
     await tester.pumpWidget(const ChargeSpotApp());
     await tester.pump(const Duration(milliseconds: 800));
     await tester.pumpAndSettle();
