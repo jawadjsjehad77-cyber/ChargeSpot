@@ -71,9 +71,7 @@ class _AuthGateState extends State<AuthGate> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              BrandMark(size: 64),
-              SizedBox(height: 14),
-              Logo(light: true, large: true),
+              BrandLogo(light: true),
             ],
           ),
         ),
