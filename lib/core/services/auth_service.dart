@@ -33,4 +33,8 @@ class AuthService {
       password: password,
     );
   }
+
+  Future<void> resetPassword(String email) async {
+    await _auth.auth.resetPasswordForEmail(email.trim());
+  }
 }
