@@ -215,7 +215,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.navy),
                       ),
                       subtitle: Text(
-                        '${session['station_address'] ?? ''}\\nAdded ${_date(session['created_at'])}',
+                        '${session['station_address'] ?? ''}\nAdded ${_date(session['created_at'])}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
