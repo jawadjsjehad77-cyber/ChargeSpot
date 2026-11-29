@@ -190,11 +190,16 @@ class ChargingStationService {
         'lon': position.longitude.toString(),
         'zoom': '16',
         'addressdetails': '1',
+        'accept-language': 'en',
       });
       final response = await http
           .get(
             uri,
-            headers: {'Accept': 'application/json', 'User-Agent': _userAgent},
+            headers: {
+              'Accept': 'application/json',
+              'Accept-Language': 'en',
+              'User-Agent': _userAgent,
+            },
           )
           .timeout(const Duration(seconds: 8));
       if (response.statusCode == 200) {

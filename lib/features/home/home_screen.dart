@@ -125,13 +125,46 @@ class _ExplorePageState extends State<_ExplorePage> {
     _startLocationTracking();
   }
 
-  void _openStations() =>
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const StationsScreen()),
-      ).then((_) {
-        if (mounted) _refresh();
-      });
+  void _openStations() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StationsScreen()),
+    ).then((_) {
+      if (mounted) _refresh();
+    });
+  }
+
+  Future<void> _openStationDetails(Map<String, dynamic> station) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StationDetailsScreen(
+          station: station,
+          onAdd: () => _addStationSession(station),
+        ),
+      ),
+    );
+    if (mounted) _refresh();
+  }
+
+  Future<void> _addStationSession(Map<String, dynamic> station) async {
+    try {
+      await AppRepository().addSession(station);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${station['name']} added to your Activity sessions.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save session: $e')),
+        );
+      }
+    }
+  }
 
   Future<void> _notifications() async {
     try {
@@ -178,7 +211,7 @@ class _ExplorePageState extends State<_ExplorePage> {
   Widget _stationCard(Map<String, dynamic> station) => Card(
     margin: const EdgeInsets.only(bottom: 10),
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -224,21 +257,27 @@ class _ExplorePageState extends State<_ExplorePage> {
             ),
             style: const TextStyle(
               color: AppTheme.greenDark,
-              fontSize: 19,
+              fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
           ),
-          Text(
-            '${station['powerLabel']} · ${station['connector']}',
-            style: const TextStyle(color: AppTheme.muted, fontSize: 11),
-          ),
-          const SizedBox(height: 10),
+          if ((station['powerLabel'] ?? '').toString().trim().isNotEmpty &&
+              station['powerLabel'] != 'Power not listed')
+            Text(
+              [
+                station['powerLabel'],
+                station['connector'],
+              ].where((value) => value != null && value.toString().trim().isNotEmpty)
+               .join(' · '),
+              style: const TextStyle(color: AppTheme.muted, fontSize: 10),
+            ),
+          const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: _openStations,
-              icon: const Icon(Icons.directions),
-              label: const Text('View station'),
+              onPressed: () => _openStationDetails(station),
+              icon: const Icon(Icons.info_outline),
+              label: const Text('View details'),
             ),
           ),
         ],
@@ -249,6 +288,11 @@ class _ExplorePageState extends State<_ExplorePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.bg,
+    floatingActionButton: FloatingActionButton(
+      onPressed: _openStations,
+      tooltip: 'Search charging stations',
+      child: const Icon(Icons.search),
+    ),
     body: CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
