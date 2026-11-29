@@ -101,12 +101,18 @@ class _ExplorePageState extends State<_ExplorePage> {
       _positionSubscription = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
-          distanceFilter: 50,
+          distanceFilter: 500,
         ),
-      ).listen(_updateLocationLabel);
+      ).listen(_onPositionChanged);
     } catch (_) {
       if (mounted) setState(() => _locationLabel = 'Location unavailable');
     }
+  }
+
+  Future<void> _onPositionChanged(Position position) async {
+    await _updateLocationLabel(position);
+    if (!mounted) return;
+    setState(() => _nearby = ChargingStationService().nearbyStations());
   }
 
   Future<void> _updateLocationLabel(Position position) async {
