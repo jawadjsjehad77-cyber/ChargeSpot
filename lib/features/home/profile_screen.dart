@@ -168,12 +168,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 detail('Model', car['model']?.toString()),
                 detail('Year', car['year']?.toString()),
                 detail('Plate number', car['plate']?.toString()),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _deleteVehicle(car);
+                    },
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.danger,
+                      side: const BorderSide(color: AppTheme.danger),
+                    ),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Delete this vehicle'),
+                  ),
+                ),
               ],
             ),
           ),
         );
       },
     );
+  }
+
+  Future<void> _deleteVehicle(Map<String, dynamic> car) async {
+    final id = car['id']?.toString();
+    if (id == null || id.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete vehicle?'),
+        content: Text('Delete ${car['make']} ${car['model']} from your vehicles? This cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.danger),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await AppRepository().deleteVehicle(id);
+      if (!mounted) return;
+      setState(_reload);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Vehicle deleted.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete vehicle: $error')),
+      );
+    }
   }
 
   Future<void> _chooseNotifications(String current) async {
