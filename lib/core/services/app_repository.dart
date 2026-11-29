@@ -87,6 +87,15 @@ class AppRepository {
     await _db.from('vehicles').delete().eq('id', id).eq('user_id', _uid);
   }
 
+  Future<void> deleteSessions(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await _db
+        .from('charging_sessions')
+        .delete()
+        .inFilter('id', ids)
+        .eq('user_id', _uid);
+  }
+
   Future<String> notificationPreference() async {
     final row = await _db
         .from('notification_preferences')

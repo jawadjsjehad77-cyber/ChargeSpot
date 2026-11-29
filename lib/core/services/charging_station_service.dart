@@ -1,10 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 
 class ChargingStationService {
-  static const _endpoint = 'https://overpass-api.de/api/interpreter';
+  // Asia's regional extract is a better fit for ChargeSpot's Saudi Arabia users.
+  // The global instance is retained as a fallback when the regional service is busy.
+  static const _endpoints = [
+    'https://ovp.dresel.systems/api-as/interpreter',
+    'https://overpass.private.coffee/api/interpreter',
+  ];
   static const _userAgent =
       'ChargeSpot/1.0 (+https://github.com/jawadjsjehad77-cyber/ChargeSpot)';
 
@@ -33,15 +39,27 @@ class ChargingStationService {
       );
     }
 
+    // Reuse a recent, accurate device fix immediately to avoid making
+    // the user wait for a fresh GPS lock on every screen visit.
+    final lastPosition = await Geolocator.getLastKnownPosition();
+    if (lastPosition != null) {
+      final ageSeconds = DateTime.now()
+          .difference(lastPosition.timestamp)
+          .inSeconds
+          .abs();
+      if (ageSeconds <= 120 && lastPosition.accuracy <= 100) {
+        return lastPosition;
+      }
+    }
+
     try {
       return await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 25),
+          timeLimit: Duration(seconds: 10),
         ),
       );
     } on TimeoutException {
-      final lastPosition = await Geolocator.getLastKnownPosition();
       if (lastPosition != null) return lastPosition;
       rethrow;
     } on LocationServiceDisabledException {
@@ -59,7 +77,7 @@ class ChargingStationService {
       return Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 25),
+          timeLimit: Duration(seconds: 10),
         ),
       );
     }
@@ -69,22 +87,47 @@ class ChargingStationService {
     double radiusMeters = 30000,
   }) async {
     final position = await currentPosition();
+    // Overpass recommends bounding-box filters for faster spatial lookups.
+    // Filter the returned corner points by exact radius after calculating distance.
+    final latitudeDelta = radiusMeters / 111320;
+    final longitudeDelta =
+        radiusMeters / (111320 * math.cos(position.latitude * math.pi / 180));
+    final south = position.latitude - latitudeDelta;
+    final north = position.latitude + latitudeDelta;
+    final west = position.longitude - longitudeDelta;
+    final east = position.longitude + longitudeDelta;
     final query =
-        '[out:json][timeout:25];(node["amenity"="charging_station"](around:${radiusMeters.round()},${position.latitude},${position.longitude});way["amenity"="charging_station"](around:${radiusMeters.round()},${position.latitude},${position.longitude});relation["amenity"="charging_station"](around:${radiusMeters.round()},${position.latitude},${position.longitude}););out center tags;';
-    final response = await http
-        .post(
-          Uri.parse(_endpoint),
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-            'Accept': 'application/json',
-            'User-Agent': _userAgent,
-          },
-          body: {'data': query},
-        )
-        .timeout(const Duration(seconds: 35));
-    if (response.statusCode != 200) {
+        '[out:json][timeout:15];nwr["amenity"="charging_station"]($south,$west,$north,$east);out center tags;';
+
+    http.Response? response;
+    Object? lastFailure;
+    for (final endpoint in _endpoints) {
+      try {
+        final candidate = await http
+            .post(
+              Uri.parse(endpoint),
+              headers: {
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json',
+                'User-Agent': _userAgent,
+              },
+              body: {'data': query},
+            )
+            .timeout(const Duration(seconds: 12));
+        if (candidate.statusCode == 200) {
+          response = candidate;
+          break;
+        }
+        lastFailure =
+            'HTTP ${candidate.statusCode} from the OpenStreetMap station service';
+      } catch (error) {
+        lastFailure = error;
+      }
+    }
+    if (response == null) {
       throw Exception(
-        'The charging-station directory is temporarily unavailable (HTTP ${response.statusCode}). Try again.',
+        'The charging-station directory is temporarily unavailable. ${lastFailure ?? 'Try again.'}',
       );
     }
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
@@ -128,7 +171,8 @@ class ChargingStationService {
         lat.toDouble(),
         lon.toDouble(),
       );
-      stations.add(station);
+      final distanceMeters = station['distanceMeters'] as double;
+      if (distanceMeters <= radiusMeters) stations.add(station);
     }
     stations.sort(
       (a, b) => (a['distanceMeters'] as double).compareTo(
