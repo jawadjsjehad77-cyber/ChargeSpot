@@ -1,5 +1,7 @@
 // ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures, unnecessary_underscores
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../core/services/app_repository.dart';
 import '../../core/services/charging_station_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -75,14 +77,54 @@ class _ExplorePage extends StatefulWidget {
 
 class _ExplorePageState extends State<_ExplorePage> {
   late Future<List<Map<String, dynamic>>> _nearby;
+  StreamSubscription<Position>? _positionSubscription;
+  String _locationLabel = 'Finding your current location…';
+
   @override
   void initState() {
     super.initState();
     _nearby = ChargingStationService().nearbyStations();
+    _startLocationTracking();
   }
 
-  void _refresh() =>
-      setState(() => _nearby = ChargingStationService().nearbyStations());
+  @override
+  void dispose() {
+    _positionSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _startLocationTracking() async {
+    try {
+      final position = await ChargingStationService().currentPosition();
+      await _updateLocationLabel(position);
+      await _positionSubscription?.cancel();
+      _positionSubscription = Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 500,
+        ),
+      ).listen(_onPositionChanged);
+    } catch (_) {
+      if (mounted) setState(() => _locationLabel = 'Location unavailable');
+    }
+  }
+
+  Future<void> _onPositionChanged(Position position) async {
+    await _updateLocationLabel(position);
+    if (!mounted) return;
+    setState(() => _nearby = ChargingStationService().nearbyStations());
+  }
+
+  Future<void> _updateLocationLabel(Position position) async {
+    final label = await ChargingStationService().locationName(position);
+    if (mounted) setState(() => _locationLabel = label);
+  }
+
+  void _refresh() {
+    setState(() => _nearby = ChargingStationService().nearbyStations());
+    _startLocationTracking();
+  }
+
   void _openStations() =>
       Navigator.push(
         context,
@@ -132,6 +174,77 @@ class _ExplorePageState extends State<_ExplorePage> {
         );
     }
   }
+
+  Widget _stationCard(Map<String, dynamic> station) => Card(
+    margin: const EdgeInsets.only(bottom: 10),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const CircleAvatar(
+                backgroundColor: AppTheme.lightGreen,
+                child: Icon(Icons.ev_station, color: AppTheme.greenDark),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      station['name'].toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.navy,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      station['operator'].toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.muted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            ChargingStationService.distanceLabel(
+              station['distanceMeters'] as num,
+            ),
+            style: const TextStyle(
+              color: AppTheme.greenDark,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            '${station['powerLabel']} · ${station['connector']}',
+            style: const TextStyle(color: AppTheme.muted, fontSize: 11),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _openStations,
+              icon: const Icon(Icons.directions),
+              label: const Text('View station'),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -185,26 +298,39 @@ class _ExplorePageState extends State<_ExplorePage> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: _openStations,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 15,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.search, color: AppTheme.muted),
-                          SizedBox(width: 10),
-                          Text(
-                            'Find charging stations near me',
-                            style: TextStyle(color: AppTheme.muted),
-                          ),
-                        ],
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 15,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.my_location,
+                              color: AppTheme.greenDark,
+                            ),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                _locationLabel,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppTheme.navy,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -284,81 +410,8 @@ class _ExplorePageState extends State<_ExplorePage> {
                       ),
                     );
                   }
-                  final station = stations.first;
-                  return Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const CircleAvatar(
-                                backgroundColor: AppTheme.lightGreen,
-                                child: Icon(
-                                  Icons.ev_station,
-                                  color: AppTheme.greenDark,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      station['name'].toString(),
-                                      style: const TextStyle(
-                                        color: AppTheme.navy,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 15,
-                                      ),
-                                    ),
-                                    Text(
-                                      station['operator'].toString(),
-                                      style: const TextStyle(
-                                        color: AppTheme.muted,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const Icon(
-                                Icons.near_me_outlined,
-                                color: AppTheme.greenDark,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            ChargingStationService.distanceLabel(
-                              station['distanceMeters'] as num,
-                            ),
-                            style: const TextStyle(
-                              color: AppTheme.greenDark,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            '${station['powerLabel']} · ${station['connector']}',
-                            style: const TextStyle(
-                              color: AppTheme.muted,
-                              fontSize: 11,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton.icon(
-                              onPressed: _openStations,
-                              icon: const Icon(Icons.add),
-                              label: const Text('Choose station / add session'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  return Column(
+                    children: stations.take(3).map(_stationCard).toList(),
                   );
                 },
               ),
@@ -385,11 +438,6 @@ class _ExplorePageState extends State<_ExplorePage> {
           ),
         ),
       ],
-    ),
-    floatingActionButton: FloatingActionButton(
-      onPressed: _openStations,
-      tooltip: 'Find station and add session',
-      child: const Icon(Icons.add),
     ),
   );
 }

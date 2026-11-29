@@ -88,17 +88,33 @@ class _AuthScreenState extends State<AuthScreen> {
       bottom: false,
       child: Column(
         children: [
-          const Expanded(
+          Expanded(
             flex: 3,
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  BrandLogo(light: true),
-                  SizedBox(height: 12),
-                  Text(
-                    'Charge smarter. Drive farther.',
-                    style: TextStyle(color: Color(0xFFAAB9C2)),
+                  Transform.rotate(
+                    angle: 1.2217304764,
+                    child: BrandMark(size: 62),
+                  ),
+                  const SizedBox(height: 15),
+                  SizedBox(
+                    width: 48,
+                    height: 5,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppTheme.green,
+                        borderRadius: BorderRadius.all(Radius.circular(99)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x8862D6A4),
+                            blurRadius: 13,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),
