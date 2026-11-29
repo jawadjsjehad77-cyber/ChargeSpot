@@ -1,5 +1,4 @@
 // ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures, unnecessary_underscores
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/services/auth_service.dart';
@@ -89,7 +88,7 @@ class _AuthScreenState extends State<AuthScreen> {
       bottom: false,
       child: Column(
         children: [
-          const Expanded(
+          Expanded(
             flex: 3,
             child: Center(
               child: Column(
@@ -99,7 +98,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     angle: 1.2217304764,
                     child: BrandMark(size: 62),
                   ),
-                  SizedBox(height: 15),
+                  const SizedBox(height: 15),
                   SizedBox(
                     width: 48,
                     height: 5,
