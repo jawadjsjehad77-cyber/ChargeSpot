@@ -77,7 +77,7 @@ class ChargingStationService {
       return Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 25),
+          timeLimit: Duration(seconds: 10),
         ),
       );
     }
