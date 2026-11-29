@@ -43,8 +43,10 @@ class ChargingStationService {
     // the user wait for a fresh GPS lock on every screen visit.
     final lastPosition = await Geolocator.getLastKnownPosition();
     if (lastPosition != null) {
-      final ageSeconds =
-          DateTime.now().difference(lastPosition.timestamp).inSeconds.abs();
+      final ageSeconds = DateTime.now()
+          .difference(lastPosition.timestamp)
+          .inSeconds
+          .abs();
       if (ageSeconds <= 120 && lastPosition.accuracy <= 100) {
         return lastPosition;
       }
@@ -105,7 +107,8 @@ class ChargingStationService {
             .post(
               Uri.parse(endpoint),
               headers: {
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
                 'Accept': 'application/json',
                 'User-Agent': _userAgent,
               },

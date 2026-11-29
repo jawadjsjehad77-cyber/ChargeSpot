@@ -199,7 +199,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete vehicle?'),
-        content: Text('Delete ${car['make']} ${car['model']} from your vehicles? This cannot be undone.'),
+        content: Text(
+          'Delete ${car['make']} ${car['model']} from your vehicles? This cannot be undone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -218,9 +220,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await AppRepository().deleteVehicle(id);
       if (!mounted) return;
       setState(_reload);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vehicle deleted.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Vehicle deleted.')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

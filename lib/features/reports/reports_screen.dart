@@ -53,9 +53,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete selected sessions?'),
-        content: Text('This will permanently delete $count selected session${count == 1 ? '' : 's'}.'),
+        content: Text(
+          'This will permanently delete $count selected session${count == 1 ? '' : 's'}.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppTheme.danger),
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -75,7 +80,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
         _reload();
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$count session${count == 1 ? '' : 's'} deleted.')),
+        SnackBar(
+          content: Text('$count session${count == 1 ? '' : 's'} deleted.'),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -104,12 +111,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(_selectionMode ? '${_selectedSessionIds.length} selected' : 'Activity'),
+      title: Text(
+        _selectionMode ? '${_selectedSessionIds.length} selected' : 'Activity',
+      ),
       centerTitle: true,
       actions: [
         if (_selectionMode)
           IconButton(
-            onPressed: _selectedSessionIds.isEmpty ? null : _deleteSelectedSessions,
+            onPressed: _selectedSessionIds.isEmpty
+                ? null
+                : _deleteSelectedSessions,
             tooltip: 'Delete selected sessions',
             icon: const Icon(Icons.delete_outline),
           ),
@@ -138,7 +149,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
             children: [
               const Text(
                 'Charging sessions',
-                style: TextStyle(color: AppTheme.navy, fontSize: 17, fontWeight: FontWeight.w800),
+                style: TextStyle(
+                  color: AppTheme.navy,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               if (!_selectionMode)
                 TextButton.icon(
@@ -152,7 +167,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     final items = await _sessions;
                     if (!mounted) return;
                     setState(() {
-                      final ids = items.map((e) => e['id']?.toString()).whereType<String>().toSet();
+                      final ids = items
+                          .map((e) => e['id']?.toString())
+                          .whereType<String>()
+                          .toSet();
                       if (_selectedSessionIds.length == ids.length) {
                         _selectedSessionIds.clear();
                       } else {
@@ -171,23 +189,45 @@ class _ReportsScreenState extends State<ReportsScreen> {
             future: _sessions,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const InfoCard(child: Center(child: CircularProgressIndicator()));
+                return const InfoCard(
+                  child: Center(child: CircularProgressIndicator()),
+                );
               }
               if (snapshot.hasError) {
-                return InfoCard(child: Text('Could not load sessions: ${snapshot.error}'));
+                return InfoCard(
+                  child: Text('Could not load sessions: ${snapshot.error}'),
+                );
               }
               final items = snapshot.data ?? [];
               if (items.isEmpty) {
                 return InfoCard(
                   child: Column(
                     children: [
-                      const Icon(Icons.bolt_outlined, color: AppTheme.muted, size: 36),
+                      const Icon(
+                        Icons.bolt_outlined,
+                        color: AppTheme.muted,
+                        size: 36,
+                      ),
                       const SizedBox(height: 8),
-                      const Text('No charging sessions yet', style: TextStyle(color: AppTheme.navy, fontWeight: FontWeight.w700)),
+                      const Text(
+                        'No charging sessions yet',
+                        style: TextStyle(
+                          color: AppTheme.navy,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       const SizedBox(height: 5),
-                      const Text('Find a nearby station and tap + to add it here.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+                      const Text(
+                        'Find a nearby station and tap + to add it here.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppTheme.muted, fontSize: 11),
+                      ),
                       const SizedBox(height: 12),
-                      FilledButton.icon(onPressed: _addSession, icon: const Icon(Icons.add), label: const Text('Find a station')),
+                      FilledButton.icon(
+                        onPressed: _addSession,
+                        icon: const Icon(Icons.add),
+                        label: const Text('Find a station'),
+                      ),
                     ],
                   ),
                 );
@@ -199,20 +239,32 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   return Card(
                     margin: const EdgeInsets.only(bottom: 10),
                     child: ListTile(
-                      onTap: _selectionMode && id.isNotEmpty ? () => _toggleSession(id, !selected) : null,
+                      onTap: _selectionMode && id.isNotEmpty
+                          ? () => _toggleSession(id, !selected)
+                          : null,
                       leading: _selectionMode
                           ? Checkbox(
                               value: selected,
                               activeColor: AppTheme.greenDark,
-                              onChanged: id.isEmpty ? null : (value) => _toggleSession(id, value ?? false),
+                              onChanged: id.isEmpty
+                                  ? null
+                                  : (value) =>
+                                        _toggleSession(id, value ?? false),
                             )
                           : const CircleAvatar(
                               backgroundColor: AppTheme.lightGreen,
-                              child: Icon(Icons.ev_station, color: AppTheme.greenDark),
+                              child: Icon(
+                                Icons.ev_station,
+                                color: AppTheme.greenDark,
+                              ),
                             ),
                       title: Text(
-                        session['station_name']?.toString() ?? 'Charging station',
-                        style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.navy),
+                        session['station_name']?.toString() ??
+                            'Charging station',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.navy,
+                        ),
                       ),
                       subtitle: Text(
                         '${session['station_address'] ?? ''}\nAdded ${_date(session['created_at'])}',
@@ -222,7 +274,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       isThreeLine: true,
                       trailing: Text(
                         _status(session['status']?.toString() ?? 'planned'),
-                        style: const TextStyle(color: AppTheme.greenDark, fontSize: 10, fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                          color: AppTheme.greenDark,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   );
@@ -234,8 +290,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Station reports', style: TextStyle(color: AppTheme.navy, fontSize: 16, fontWeight: FontWeight.w800)),
-              TextButton.icon(onPressed: _createReport, icon: const Icon(Icons.add, size: 17), label: const Text('New report')),
+              const Text(
+                'Station reports',
+                style: TextStyle(
+                  color: AppTheme.navy,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _createReport,
+                icon: const Icon(Icons.add, size: 17),
+                label: const Text('New report'),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -243,22 +310,48 @@ class _ReportsScreenState extends State<ReportsScreen> {
             future: _reports,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const InfoCard(child: Center(child: CircularProgressIndicator()));
+                return const InfoCard(
+                  child: Center(child: CircularProgressIndicator()),
+                );
               }
               final items = snapshot.data ?? [];
               if (items.isEmpty) {
-                return const InfoCard(child: Text('You have not submitted any station reports.', style: TextStyle(color: AppTheme.muted, fontSize: 12)));
+                return const InfoCard(
+                  child: Text(
+                    'You have not submitted any station reports.',
+                    style: TextStyle(color: AppTheme.muted, fontSize: 12),
+                  ),
+                );
               }
               return Column(
-                children: items.map((report) => Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    leading: const Icon(Icons.report_outlined, color: AppTheme.greenDark),
-                    title: Text(report['title']?.toString() ?? 'Station report'),
-                    subtitle: Text(report['description']?.toString() ?? '', maxLines: 2, overflow: TextOverflow.ellipsis),
-                    trailing: Text(report['status']?.toString() ?? 'Submitted', style: const TextStyle(color: AppTheme.greenDark, fontSize: 10)),
-                  ),
-                )).toList(),
+                children: items
+                    .map(
+                      (report) => Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: const Icon(
+                            Icons.report_outlined,
+                            color: AppTheme.greenDark,
+                          ),
+                          title: Text(
+                            report['title']?.toString() ?? 'Station report',
+                          ),
+                          subtitle: Text(
+                            report['description']?.toString() ?? '',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: Text(
+                            report['status']?.toString() ?? 'Submitted',
+                            style: const TextStyle(
+                              color: AppTheme.greenDark,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
               );
             },
           ),
