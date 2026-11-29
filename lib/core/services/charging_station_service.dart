@@ -191,22 +191,27 @@ class ChargingStationService {
         'zoom': '16',
         'addressdetails': '1',
       });
-      final response = await http.get(uri, headers: {
-        'Accept': 'application/json',
-        'User-Agent': _userAgent,
-      }).timeout(const Duration(seconds: 8));
+      final response = await http
+          .get(
+            uri,
+            headers: {'Accept': 'application/json', 'User-Agent': _userAgent},
+          )
+          .timeout(const Duration(seconds: 8));
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
         final address = decoded['address'] as Map<String, dynamic>? ?? {};
-        final parts = [
-          address['neighbourhood'],
-          address['suburb'],
-          address['city_district'],
-          address['city'],
-          address['town'],
-          address['village'],
-        ].where((value) => value != null && value.toString().isNotEmpty)
-            .map((value) => value.toString()).toList();
+        final parts =
+            [
+                  address['neighbourhood'],
+                  address['suburb'],
+                  address['city_district'],
+                  address['city'],
+                  address['town'],
+                  address['village'],
+                ]
+                .where((value) => value != null && value.toString().isNotEmpty)
+                .map((value) => value.toString())
+                .toList();
         if (parts.isNotEmpty) return parts.toSet().take(3).join(', ');
         final displayName = decoded['display_name']?.toString();
         if (displayName != null && displayName.isNotEmpty) {

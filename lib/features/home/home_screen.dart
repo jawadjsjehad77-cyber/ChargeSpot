@@ -124,6 +124,7 @@ class _ExplorePageState extends State<_ExplorePage> {
     setState(() => _nearby = ChargingStationService().nearbyStations());
     _startLocationTracking();
   }
+
   void _openStations() =>
       Navigator.push(
         context,
@@ -206,7 +207,10 @@ class _ExplorePageState extends State<_ExplorePage> {
                       station['operator'].toString(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppTheme.muted, fontSize: 11),
+                      style: const TextStyle(
+                        color: AppTheme.muted,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
@@ -215,7 +219,9 @@ class _ExplorePageState extends State<_ExplorePage> {
           ),
           const SizedBox(height: 10),
           Text(
-            ChargingStationService.distanceLabel(station['distanceMeters'] as num),
+            ChargingStationService.distanceLabel(
+              station['distanceMeters'] as num,
+            ),
             style: const TextStyle(
               color: AppTheme.greenDark,
               fontSize: 19,
@@ -306,7 +312,10 @@ class _ExplorePageState extends State<_ExplorePage> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.my_location, color: AppTheme.greenDark),
+                            const Icon(
+                              Icons.my_location,
+                              color: AppTheme.greenDark,
+                            ),
                             const SizedBox(width: 10),
                             Flexible(
                               child: Text(
