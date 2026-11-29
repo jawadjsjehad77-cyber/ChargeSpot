@@ -182,6 +182,43 @@ class ChargingStationService {
     return stations;
   }
 
+  Future<String> locationName(Position position) async {
+    try {
+      final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
+        'format': 'jsonv2',
+        'lat': position.latitude.toString(),
+        'lon': position.longitude.toString(),
+        'zoom': '16',
+        'addressdetails': '1',
+      });
+      final response = await http.get(uri, headers: {
+        'Accept': 'application/json',
+        'User-Agent': _userAgent,
+      }).timeout(const Duration(seconds: 8));
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        final address = decoded['address'] as Map<String, dynamic>? ?? {};
+        final parts = [
+          address['neighbourhood'],
+          address['suburb'],
+          address['city_district'],
+          address['city'],
+          address['town'],
+          address['village'],
+        ].where((value) => value != null && value.toString().isNotEmpty)
+            .map((value) => value.toString()).toList();
+        if (parts.isNotEmpty) return parts.toSet().take(3).join(', ');
+        final displayName = decoded['display_name']?.toString();
+        if (displayName != null && displayName.isNotEmpty) {
+          return displayName.split(',').take(3).join(',').trim();
+        }
+      }
+    } catch (_) {
+      // Keep the location card useful even if reverse geocoding is unavailable.
+    }
+    return 'Current location · ${position.latitude.toStringAsFixed(4)}, ${position.longitude.toStringAsFixed(4)}';
+  }
+
   static String distanceLabel(num meters) => meters >= 1000
       ? '${(meters / 1000).toStringAsFixed(1)} km away'
       : '${meters.round()} m away';
