@@ -95,7 +95,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Transform.rotate(
-                    angle: 1.2217304764,
+                    angle: 1.57079632679,
                     child: BrandMark(size: 62),
                   ),
                   const SizedBox(height: 15),
