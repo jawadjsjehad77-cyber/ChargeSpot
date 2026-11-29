@@ -159,9 +159,9 @@ class _ExplorePageState extends State<_ExplorePage> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save session: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not save session: $e')));
       }
     }
   }
@@ -264,11 +264,12 @@ class _ExplorePageState extends State<_ExplorePage> {
           if ((station['powerLabel'] ?? '').toString().trim().isNotEmpty &&
               station['powerLabel'] != 'Power not listed')
             Text(
-              [
-                station['powerLabel'],
-                station['connector'],
-              ].where((value) => value != null && value.toString().trim().isNotEmpty)
-               .join(' · '),
+              [station['powerLabel'], station['connector']]
+                  .where(
+                    (value) =>
+                        value != null && value.toString().trim().isNotEmpty,
+                  )
+                  .join(' · '),
               style: const TextStyle(color: AppTheme.muted, fontSize: 10),
             ),
           const SizedBox(height: 8),
