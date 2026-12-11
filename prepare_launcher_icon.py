@@ -37,7 +37,7 @@ def remove_edge_white(image):
     while queue:
         x, y = queue.popleft()
         r, g, b, a = pixels[x, y]
-        pixels[x, y] = (r, g, b, 0)
+        pixels[x, y] = (0, 0, 0, 0)
         for nx, ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
             if 0 <= nx < width and 0 <= ny < height:
                 idx = ny * width + nx
@@ -72,6 +72,7 @@ square.save(TRIMMED)
 for density, size in (("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)):
     out = ROOT / "android" / "app" / "src" / "main" / "res" / f"mipmap-{density}" / "ic_launcher.png"
     out.parent.mkdir(parents=True, exist_ok=True)
-    square.thumbnail((size, size), Image.Resampling.LANCZOS)
-    square.save(out)
+    icon = square.copy()
+    icon.thumbnail((size, size), Image.Resampling.LANCZOS)
+    icon.save(out)
 print("Prepared centered transparent ChargeSpot app icons.")
