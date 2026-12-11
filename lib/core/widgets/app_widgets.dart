@@ -8,13 +8,15 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(size * .3),
+    return SizedBox(
+      width: size,
+      height: size,
       child: Image.asset(
         'assets/chargespot_logo.png',
         width: size,
         height: size,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
+        alignment: Alignment.center,
       ),
     );
   }
