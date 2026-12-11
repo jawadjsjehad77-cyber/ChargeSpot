@@ -2,10 +2,10 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  static const navy = Color(0xFF142B3B);
-  static const green = Color(0xFF21B573);
-  static const greenDark = Color(0xFF16875A);
-  static const lightGreen = Color(0xFFE8F7EF);
+  static const navy = Color(0xFF071B2B);
+  static const green = Color(0xFF62D6A4);
+  static const greenDark = Color(0xFF287F68);
+  static const lightGreen = Color(0xFFE5F8EF);
   static const bg = Color(0xFFF5F7F8);
   static const border = Color(0xFFE1E7EB);
   static const text = Color(0xFF243746);
