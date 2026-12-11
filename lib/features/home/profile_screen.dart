@@ -277,8 +277,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: const Text('Add demo payment method'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: brand, decoration: const InputDecoration(labelText: 'Card brand')),
-          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4,
-            decoration: const InputDecoration(labelText: 'Last 4 digits only')),
+          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Last 4 digits only')),
           Row(children: [
             Expanded(child: TextField(controller: month, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Expiry month'))),
             const SizedBox(width: 12),
@@ -568,6 +567,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         );
                       },
                     ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    const Text('Payment methods', style: TextStyle(color: AppTheme.navy, fontSize: 16, fontWeight: FontWeight.w800)),
+                    TextButton.icon(onPressed: _addDemoPaymentMethod, icon: const Icon(Icons.add, size: 18), label: const Text('Add demo card')),
+                  ]),
+                  FutureBuilder<List<Map<String, dynamic>>>(
+                    future: _paymentMethods,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+                      final cards = snapshot.data ?? [];
+                      if (cards.isEmpty) return const InfoCard(child: Text('No saved demo cards. Add a sample card to demonstrate payments.'));
+                      return Column(children: cards.map((card) => Card(child: ListTile(
+                        leading: const Icon(Icons.credit_card, color: AppTheme.greenDark),
+                        title: Text((card['brand'] ?? 'Card').toString() + ' •••• ' + (card['last4'] ?? '0000').toString()),
+                        subtitle: Text('Expires ' + (card['exp_month'] ?? '--').toString() + '/' + (card['exp_year'] ?? '----').toString() + ' · Demo only'),
+                        trailing: IconButton(tooltip: 'Remove demo card', icon: const Icon(Icons.delete_outline, color: AppTheme.danger), onPressed: () => _deleteDemoPaymentMethod(card['id'].toString())),
+                      ))).toList());
+                    },
                   ),
                   const SizedBox(height: 14),
                   const Text(
