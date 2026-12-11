@@ -172,7 +172,7 @@ class _CardsScreenState extends State<CardsScreen> {
         future: _cards,
         builder: (context, s) {
           if (s.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-          if (s.hasError) return Center(child: Text('Unable to load cards: \${s.error}'));
+          if (s.hasError) return Center(child: Text('Unable to load cards: ${s.error}'));
           final cards = s.data ?? [];
           if (cards.isEmpty) return ListView(
             padding: const EdgeInsets.all(24),
@@ -190,8 +190,8 @@ class _CardsScreenState extends State<CardsScreen> {
               const SizedBox(height: 14),
               ...cards.map((card) => Card(child: ListTile(
                 leading: const Icon(Icons.credit_card, color: AppTheme.greenDark, size: 30),
-                title: Text('\${card['brand'] ?? 'Card'}  •••• \${card['last4'] ?? '----'}'),
-                subtitle: Text('Expires \${card['exp_month']}/\${card['exp_year']} · Demo'),
+                title: Text('${card['brand'] ?? 'Card'}  •••• ${card['last4'] ?? '----'}'),
+                subtitle: Text('Expires ${card['exp_month']}/${card['exp_year']} · Demo'),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
                   onPressed: () => _remove(card['id'].toString()),
@@ -291,7 +291,7 @@ class _CardsScreenState extends State<CardsScreen> {
         future: _cards,
         builder: (context, s) {
           if (s.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-          if (s.hasError) return Center(child: Text('Unable to load cards: \${s.error}'));
+          if (s.hasError) return Center(child: Text('Unable to load cards: ${s.error}'));
           final cards = s.data ?? [];
           if (cards.isEmpty) return ListView(
             padding: const EdgeInsets.all(24),
@@ -309,8 +309,8 @@ class _CardsScreenState extends State<CardsScreen> {
               const SizedBox(height: 14),
               ...cards.map((card) => Card(child: ListTile(
                 leading: const Icon(Icons.credit_card, color: AppTheme.greenDark, size: 30),
-                title: Text('\${card['brand'] ?? 'Card'}  •••• \${card['last4'] ?? '----'}'),
-                subtitle: Text('Expires \${card['exp_month']}/\${card['exp_year']} · Demo'),
+                title: Text('${card['brand'] ?? 'Card'}  •••• ${card['last4'] ?? '----'}'),
+                subtitle: Text('Expires ${card['exp_month']}/${card['exp_year']} · Demo'),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
                   onPressed: () => _remove(card['id'].toString()),
