@@ -65,6 +65,7 @@ if not bbox:
     raise RuntimeError("No visible ChargeSpot logo found.")
 logo = logo.crop(bbox)
 side = max(logo.size)
+logo.thumbnail((int(side * 0.80), int(side * 0.80)), Image.Resampling.LANCZOS)
 square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
 square.alpha_composite(logo, ((side-logo.width)//2, (side-logo.height)//2))
 square.save(TRIMMED)
