@@ -7,7 +7,7 @@ import '../../core/theme/app_theme.dart';
 class _CardNumberFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final digits = newValue.text.replaceAll(RegExp(r'\\D'), '');
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
     final limited = digits.length > 19 ? digits.substring(0, 19) : digits;
     final buffer = StringBuffer();
     for (var i = 0; i < limited.length; i++) {
