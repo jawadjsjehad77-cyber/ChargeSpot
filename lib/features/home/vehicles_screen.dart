@@ -23,39 +23,103 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
     final connector = TextEditingController();
     final battery = TextEditingController();
     final formKey = GlobalKey<FormState>();
-    final saved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Assign your car'),
-      content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextFormField(controller: model, decoration: const InputDecoration(labelText: 'Model'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter your vehicle model' : null),
-        const SizedBox(height: 10),
-        TextFormField(controller: year, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Year'), validator: (v) { if (v == null || v.trim().isEmpty) return null; final y = int.tryParse(v); return y == null || y < 1990 || y > DateTime.now().year + 1 ? 'Enter a valid model year' : null; }),
-        const SizedBox(height: 10),
-        TextFormField(controller: plate, keyboardType: TextInputType.number, maxLength: 4, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)], decoration: const InputDecoration(labelText: 'Plate number', counterText: ''), validator: (v) => RegExp(r'^\\d{4},
-        const SizedBox(height: 10),
-        TextFormField(controller: connector, decoration: const InputDecoration(labelText: 'Connector type')),
-        const SizedBox(height: 10),
-        TextFormField(controller: battery, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\\d{0,3}(?:\\.\\d{0,1})?,
-      ])),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, formKey.currentState?.validate() ?? false), child: const Text('Save car')),
-      ],
-    ));
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Assign your car'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: model,
+                  decoration: const InputDecoration(labelText: 'Model'),
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? 'Enter your vehicle model'
+                      : null,
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: year,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                  decoration: const InputDecoration(labelText: 'Year'),
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) return null;
+                    final value = int.tryParse(v);
+                    return value == null || value < 1990 || value > DateTime.now().year + 1
+                        ? 'Enter a valid model year'
+                        : null;
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: plate,
+                  keyboardType: TextInputType.number,
+                  maxLength: 4,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                  decoration: const InputDecoration(labelText: 'Plate number', counterText: ''),
+                  validator: (v) => RegExp(r'^\d{4}$').hasMatch(v ?? '')
+                      ? null
+                      : 'Enter exactly 4 digits',
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: connector,
+                  decoration: const InputDecoration(labelText: 'Connector type'),
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: battery,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d{0,3}(\.\d?)?$'))],
+                  decoration: const InputDecoration(labelText: 'Battery capacity (kWh)'),
+                  validator: (v) {
+                    final value = double.tryParse(v ?? '');
+                    return value == null || value < 10 || value > 250
+                        ? 'Enter a capacity between 10 and 250 kWh'
+                        : null;
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, formKey.currentState?.validate() ?? false),
+            child: const Text('Save car'),
+          ),
+        ],
+      ),
+    );
     if (saved == true) {
       try {
         await AppRepository().addVehicle(
-          make: 'Vehicle', model: model.text.trim(),
+          make: 'Vehicle',
+          model: model.text.trim(),
           year: year.text.trim().isEmpty ? null : year.text.trim(),
-          plate: plate.text.trim().isEmpty ? null : plate.text.trim(),
+          plate: plate.text.trim(),
           connectorType: connector.text.trim().isEmpty ? null : connector.text.trim(),
           batteryCapacityKwh: double.tryParse(battery.text.trim()),
         );
         if (mounted) setState(_reload);
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save vehicle: $e')));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not save vehicle: $e')),
+          );
+        }
       }
     }
-    model.dispose(); year.dispose(); plate.dispose(); connector.dispose(); battery.dispose();
+    model.dispose();
+    year.dispose();
+    plate.dispose();
+    connector.dispose();
+    battery.dispose();
   }
 
   Future<void> _delete(Map<String, dynamic> car) async {
