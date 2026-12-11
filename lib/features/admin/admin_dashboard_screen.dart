@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/services/app_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import 'station_usage_report_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key, required this.onSignOut});
@@ -38,6 +39,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => AdminDriverDetailsScreen(driver: driver)));
     if (mounted) setState(_reload);
   }
+  Future<void> _openStationReport(Map<String, dynamic> charger) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => StationUsageReportScreen(charger: charger, onFlag: (status) => _setStatus(charger, status))));
+    if (mounted) setState(_reload);
+  }
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Administrator dashboard'), actions: [IconButton(onPressed: widget.onSignOut, icon: const Icon(Icons.logout), tooltip: 'Sign out')]),
@@ -56,7 +61,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         if (s.hasError) return InfoCard(child: Text('Unable to load chargers: ${s.error}'));
         if (!s.hasData) return const LinearProgressIndicator();
         if (s.data!.isEmpty) return const InfoCard(child: Text('No charger records yet.'));
-        return Column(children: s.data!.map((c) => Card(child: ListTile(title: Text(c['station_name'] ?? 'Charger'), subtitle: Text('${c['station_address'] ?? ''} • ${c['status']}'), trailing: PopupMenuButton<String>(onSelected: (v) => _setStatus(c, v), itemBuilder: (_) => const [PopupMenuItem(value: 'active', child: Text('Active')), PopupMenuItem(value: 'flagged', child: Text('Flagged')), PopupMenuItem(value: 'out_of_service', child: Text('Out of service'))])))).toList());
+        return Column(children: s.data!.map((c) => Card(child: ListTile(onTap: () => _openStationReport(c), leading: const CircleAvatar(child: Icon(Icons.ev_station, color: AppTheme.greenDark)), title: Text(c['station_name'] ?? 'Charger'), subtitle: Text('${c['station_address'] ?? ''} • ${c['status']}'), trailing: const Icon(Icons.chevron_right)))).toList());
       }),
       const SizedBox(height: 22),
       const Text('Driver accounts', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.navy)),
