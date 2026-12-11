@@ -48,7 +48,11 @@ class AppRepository {
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
-  Future<void> addSession(Map<String, dynamic> station) async {
+  Future<void> addSession(
+    Map<String, dynamic> station, {
+    DateTime? startTime,
+    DateTime? endTime,
+  }) async {
     await _db.from('charging_sessions').insert({
       'user_id': _uid,
       'station_id': station['id']?.toString(),
@@ -58,7 +62,16 @@ class AppRepository {
       'latitude': station['latitude'],
       'longitude': station['longitude'],
       'status': 'planned',
+      'start_time': startTime?.toIso8601String(),
+      'end_time': endTime?.toIso8601String(),
     });
+  }
+
+  Future<void> updateSessionStatus(String id, String status) async {
+    await _db.from('charging_sessions').update({
+      'status': status,
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', id).eq('user_id', _uid);
   }
 
   Future<List<Map<String, dynamic>>> vehicles() async {
