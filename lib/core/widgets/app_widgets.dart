@@ -8,14 +8,14 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppTheme.green,
-        borderRadius: BorderRadius.circular(size * .3),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * .3),
+      child: Image.asset(
+        'assets/chargespot_logo.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
       ),
-      child: Icon(Icons.bolt, color: Colors.white, size: size * .55),
     );
   }
 }

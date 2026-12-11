@@ -6,6 +6,7 @@ import 'core/theme/app_theme.dart';
 import 'core/widgets/app_widgets.dart';
 import 'features/authentication/auth_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/admin/admin_dashboard_screen.dart';
 
 const supabaseUrl = String.fromEnvironment(
   'SUPABASE_URL',
@@ -131,6 +132,8 @@ class _AuthGateState extends State<AuthGate> {
       );
     final user = _user;
     if (user == null) return AuthScreen(onAuthenticated: _signedIn);
+    if (user['role'] == 'admin')
+      return AdminDashboardScreen(onSignOut: _signedOut);
     return HomeScreen(
       userName: user['name']?.toString() ?? 'Driver',
       userEmail: user['email']?.toString() ?? '',
