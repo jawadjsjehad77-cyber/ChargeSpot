@@ -78,3 +78,7 @@ drop policy if exists "active accounts only payment transactions" on public.paym
 create policy "active accounts only payment transactions" on public.payment_transactions as restrictive for all to authenticated using ((select public.is_chargespot_account_active())) with check ((select public.is_chargespot_account_active()));
 drop policy if exists "active accounts only chargers" on public.chargers;
 create policy "active accounts only chargers" on public.chargers as restrictive for all to authenticated using ((select public.is_chargespot_account_active())) with check ((select public.is_chargespot_account_active()));
+
+-- Persist planned charging windows.
+alter table public.charging_sessions add column if not exists start_time timestamptz;
+alter table public.charging_sessions add column if not exists end_time timestamptz;
