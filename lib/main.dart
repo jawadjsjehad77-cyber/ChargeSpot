@@ -132,6 +132,15 @@ class _AuthGateState extends State<AuthGate> {
       );
     final user = _user;
     if (user == null) return AuthScreen(onAuthenticated: _signedIn);
+    if (user['is_blocked'] == true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await AppRepository().signOut();
+        if (mounted) setState(() => _user = null);
+      });
+      return const Scaffold(
+        body: Center(child: Text('This account has been blocked.')),
+      );
+    }
     if (user['role'] == 'admin')
       return AdminDashboardScreen(onSignOut: _signedOut);
     return HomeScreen(
