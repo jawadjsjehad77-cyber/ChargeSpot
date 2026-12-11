@@ -83,13 +83,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 10),
               TextField(
                 controller: connector,
-                decoration: const InputDecoration(labelText: 'Connector type (e.g. CCS2, Type 2)'),
+                decoration: const InputDecoration(
+                  labelText: 'Connector type (e.g. CCS2, Type 2)',
+                ),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: battery,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Battery capacity (kWh)'),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Battery capacity (kWh)',
+                ),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -124,7 +130,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           model: model.text.trim(),
           year: year.text.trim().isEmpty ? null : year.text.trim(),
           plate: plate.text.trim().isEmpty ? null : plate.text.trim(),
-          connectorType: connector.text.trim().isEmpty ? null : connector.text.trim(),
+          connectorType: connector.text.trim().isEmpty
+              ? null
+              : connector.text.trim(),
           batteryCapacityKwh: double.tryParse(battery.text.trim()),
         );
         if (mounted) setState(_reload);
@@ -186,7 +194,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 detail('Year', car['year']?.toString()),
                 detail('Plate number', car['plate']?.toString()),
                 detail('Connector type', car['connector_type']?.toString()),
-                detail('Battery capacity', car['battery_capacity_kwh'] == null ? null : '${car['battery_capacity_kwh']} kWh'),
+                detail(
+                  'Battery capacity',
+                  car['battery_capacity_kwh'] == null
+                      ? null
+                      : '${car['battery_capacity_kwh']} kWh',
+                ),
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,

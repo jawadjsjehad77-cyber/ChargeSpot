@@ -60,10 +60,13 @@ class _AuthScreenState extends State<AuthScreen> {
       }
       await _run(() async {
         await auth.signIn(email: _email.text, password: _password.text);
-        final metadata = Supabase.instance.client.auth.currentUser?.appMetadata ?? {};
+        final metadata =
+            Supabase.instance.client.auth.currentUser?.appMetadata ?? {};
         if (metadata['role'] != 'admin') {
           await Supabase.instance.client.auth.signOut();
-          throw AuthException('This account has not been granted administrator access.');
+          throw AuthException(
+            'This account has not been granted administrator access.',
+          );
         }
         await widget.onAuthenticated();
       });
@@ -149,7 +152,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: ListView(
                   children: [
                     Text(
-                      _adminMode ? 'Administrator sign in' : (_creating ? 'Create account' : 'Welcome back'),
+                      _adminMode
+                          ? 'Administrator sign in'
+                          : (_creating ? 'Create account' : 'Welcome back'),
                       style: const TextStyle(
                         color: AppTheme.navy,
                         fontSize: 24,
@@ -212,7 +217,11 @@ class _AuthScreenState extends State<AuthScreen> {
                         child: Text(
                           _busy
                               ? 'Please wait…'
-                              : (_adminMode ? 'Admin sign in' : (_creating ? 'Create account' : 'Sign in')),
+                              : (_adminMode
+                                    ? 'Admin sign in'
+                                    : (_creating
+                                          ? 'Create account'
+                                          : 'Sign in')),
                         ),
                       ),
                     ),
@@ -235,9 +244,18 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                     TextButton.icon(
-                      onPressed: _busy ? null : () => setState(() { _adminMode = !_adminMode; _creating = false; }),
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                              _adminMode = !_adminMode;
+                              _creating = false;
+                            }),
                       icon: const Icon(Icons.admin_panel_settings_outlined),
-                      label: Text(_adminMode ? 'Back to driver sign in' : 'Administrator login'),
+                      label: Text(
+                        _adminMode
+                            ? 'Back to driver sign in'
+                            : 'Administrator login',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     const InfoCard(

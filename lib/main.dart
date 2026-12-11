@@ -132,7 +132,8 @@ class _AuthGateState extends State<AuthGate> {
       );
     final user = _user;
     if (user == null) return AuthScreen(onAuthenticated: _signedIn);
-    if (user['role'] == 'admin') return AdminDashboardScreen(onSignOut: _signedOut);
+    if (user['role'] == 'admin')
+      return AdminDashboardScreen(onSignOut: _signedOut);
     return HomeScreen(
       userName: user['name']?.toString() ?? 'Driver',
       userEmail: user['email']?.toString() ?? '',
