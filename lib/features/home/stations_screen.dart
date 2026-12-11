@@ -34,21 +34,39 @@ class _StationsScreenState extends State<StationsScreen> {
 
   Future<void> _addSession(Map<String, dynamic> station) async {
     if (_adding) return;
+    final now = DateTime.now();
+    final startTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(now.add(const Duration(minutes: 15))),
+      helpText: 'Choose charging start time',
+    );
+    if (startTime == null || !mounted) return;
+    final endTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: (startTime.hour + 1) % 24, minute: startTime.minute),
+      helpText: 'Choose charging end time',
+    );
+    if (endTime == null || !mounted) return;
+    final start = DateTime(now.year, now.month, now.day, startTime.hour, startTime.minute);
+    var end = DateTime(now.year, now.month, now.day, endTime.hour, endTime.minute);
+    if (!end.isAfter(start)) end = end.add(const Duration(days: 1));
+    if (end.difference(start) > const Duration(hours: 12)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choose a charging window of 12 hours or less.')),
+      );
+      return;
+    }
     setState(() => _adding = true);
     try {
-      await AppRepository().addSession(station);
+      await AppRepository().addSession(station, startTime: start, endTime: end);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${station['name']} added to your Activity sessions.'),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text('\${station['name']} added to your Activity sessions.'), behavior: SnackBarBehavior.floating),
       );
     } catch (e) {
-      if (mounted)
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not save session: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save session: $e')),
+      );
     } finally {
       if (mounted) setState(() => _adding = false);
     }
