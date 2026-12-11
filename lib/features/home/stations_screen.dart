@@ -65,7 +65,7 @@ class _StationsScreenState extends State<StationsScreen> {
       await AppRepository().addSession(station, startTime: start, endTime: end);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('\${station['name']} added to your Activity sessions.'), behavior: SnackBarBehavior.floating),
+        SnackBar(content: Text('${station['name']} added to your Activity sessions.'), behavior: SnackBarBehavior.floating),
       );
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
