@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/services/app_repository.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -16,47 +17,109 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   void _reload() => _vehicles = AppRepository().vehicles();
 
   Future<void> _assignVehicle() async {
-    final make = TextEditingController();
     final model = TextEditingController();
     final year = TextEditingController();
     final plate = TextEditingController();
     final connector = TextEditingController();
     final battery = TextEditingController();
-    final saved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Assign your car'),
-      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: make, decoration: const InputDecoration(labelText: 'Make')),
-        const SizedBox(height: 10),
-        TextField(controller: model, decoration: const InputDecoration(labelText: 'Model')),
-        const SizedBox(height: 10),
-        TextField(controller: year, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Year')),
-        const SizedBox(height: 10),
-        TextField(controller: plate, decoration: const InputDecoration(labelText: 'Plate number')),
-        const SizedBox(height: 10),
-        TextField(controller: connector, decoration: const InputDecoration(labelText: 'Connector type')),
-        const SizedBox(height: 10),
-        TextField(controller: battery, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Battery capacity (kWh)')),
-      ])),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, make.text.trim().isNotEmpty && model.text.trim().isNotEmpty), child: const Text('Save car')),
-      ],
-    ));
+    final formKey = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Assign your car'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: model,
+                  decoration: const InputDecoration(labelText: 'Model'),
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? 'Enter your vehicle model'
+                      : null,
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: year,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                  decoration: const InputDecoration(labelText: 'Year'),
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) return null;
+                    final value = int.tryParse(v);
+                    return value == null || value < 1990 || value > DateTime.now().year + 1
+                        ? 'Enter a valid model year'
+                        : null;
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: plate,
+                  keyboardType: TextInputType.number,
+                  maxLength: 4,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                  decoration: const InputDecoration(labelText: 'Plate number', counterText: ''),
+                  validator: (v) => RegExp(r'^\d{4}$').hasMatch(v ?? '')
+                      ? null
+                      : 'Enter exactly 4 digits',
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: connector,
+                  decoration: const InputDecoration(labelText: 'Connector type'),
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: battery,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d{0,3}(\.\d?)?$'))],
+                  decoration: const InputDecoration(labelText: 'Battery capacity (kWh)'),
+                  validator: (v) {
+                    final value = double.tryParse(v ?? '');
+                    return value == null || value < 10 || value > 250
+                        ? 'Enter a capacity between 10 and 250 kWh'
+                        : null;
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, formKey.currentState?.validate() ?? false),
+            child: const Text('Save car'),
+          ),
+        ],
+      ),
+    );
     if (saved == true) {
       try {
         await AppRepository().addVehicle(
-          make: make.text.trim(), model: model.text.trim(),
+          make: 'Vehicle',
+          model: model.text.trim(),
           year: year.text.trim().isEmpty ? null : year.text.trim(),
-          plate: plate.text.trim().isEmpty ? null : plate.text.trim(),
+          plate: plate.text.trim(),
           connectorType: connector.text.trim().isEmpty ? null : connector.text.trim(),
           batteryCapacityKwh: double.tryParse(battery.text.trim()),
         );
         if (mounted) setState(_reload);
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save vehicle: $e')));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not save vehicle: $e')),
+          );
+        }
       }
     }
-    make.dispose(); model.dispose(); year.dispose(); plate.dispose(); connector.dispose(); battery.dispose();
+    model.dispose();
+    year.dispose();
+    plate.dispose();
+    connector.dispose();
+    battery.dispose();
   }
 
   Future<void> _delete(Map<String, dynamic> car) async {
@@ -98,7 +161,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             const SizedBox(height: 14),
             ...cars.map((car) => Card(child: ListTile(
               leading: const Icon(Icons.electric_car, color: AppTheme.greenDark, size: 30),
-              title: Text('${car['make']} ${car['model']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text('${car['model']}', style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text([car['year'], car['plate'], car['connector_type']].where((v) => v != null && v.toString().isNotEmpty).join(' · ')),
               trailing: IconButton(icon: const Icon(Icons.delete_outline, color: AppTheme.danger), onPressed: () => _delete(car)),
             ))),
