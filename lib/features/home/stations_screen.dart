@@ -293,6 +293,8 @@ class _StationsScreenState extends State<StationsScreen> {
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
+                                        const SizedBox(height: 3),
+                                        Text('Sample: ${(station['demoPrice'] as num? ?? 1.25).toStringAsFixed(2)} SAR/kWh · ${station['demoAvailability'] ?? 'Available'}', style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
                                       ],
                                     ),
                                   ),
