@@ -289,8 +289,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         ),
                       ),
                       subtitle: Text(
-                        '${session['station_address'] ?? ''}\nAdded ${_date(session['created_at'])}',
-                        maxLines: 2,
+                        _sessionSubtitle(session),
+                        maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                       ),
                       isThreeLine: true,
@@ -416,6 +416,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
           )
         : null,
   );
+
+  String _sessionSubtitle(Map<String, dynamic> session) {
+    final start = DateTime.tryParse(session['start_time']?.toString() ?? '');
+    final end = DateTime.tryParse(session['end_time']?.toString() ?? '');
+    final address = session['station_address']?.toString() ?? '';
+    if (start == null || end == null) return '$address\nAdded ${_date(session['created_at'])}';
+    return '$address\n${TimeOfDay.fromDateTime(start).format(context)} – ${TimeOfDay.fromDateTime(end).format(context)}';
+  }
 
   String _date(dynamic raw) {
     final date = DateTime.tryParse(raw?.toString() ?? '');
