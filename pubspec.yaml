@@ -25,3 +25,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/chargespot_logo.png
+    - assets/chargespot_logo_trimmed.png
