@@ -22,6 +22,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _hidePassword = true;
   bool _busy = false;
   bool _creating = false;
+  bool _adminMode = false;
 
   @override
   void dispose() {
@@ -52,7 +53,21 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = AuthService();
-    if (_creating) {
+    if (_adminMode) {
+      if (_email.text.trim().toLowerCase() != 'admin@gmail.com') {
+        _message('Use the authorized administrator email.');
+        return;
+      }
+      await _run(() async {
+        await auth.signIn(email: _email.text, password: _password.text);
+        final metadata = Supabase.instance.client.auth.currentUser?.appMetadata ?? {};
+        if (metadata['role'] != 'admin') {
+          await Supabase.instance.client.auth.signOut();
+          throw AuthException('This account has not been granted administrator access.');
+        }
+        await widget.onAuthenticated();
+      });
+    } else if (_creating) {
       await _run(() async {
         await auth.signUp(
           name: _name.text,
@@ -134,7 +149,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: ListView(
                   children: [
                     Text(
-                      _creating ? 'Create account' : 'Welcome back',
+                      _adminMode ? 'Administrator sign in' : (_creating ? 'Create account' : 'Welcome back'),
                       style: const TextStyle(
                         color: AppTheme.navy,
                         fontSize: 24,
@@ -147,7 +162,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       style: TextStyle(color: AppTheme.muted),
                     ),
                     const SizedBox(height: 22),
-                    if (_creating) ...[
+                    if (_creating && !_adminMode) ...[
                       TextFormField(
                         controller: _name,
                         textCapitalization: TextCapitalization.words,
@@ -197,11 +212,11 @@ class _AuthScreenState extends State<AuthScreen> {
                         child: Text(
                           _busy
                               ? 'Please wait…'
-                              : (_creating ? 'Create account' : 'Sign in'),
+                              : (_adminMode ? 'Admin sign in' : (_creating ? 'Create account' : 'Sign in')),
                         ),
                       ),
                     ),
-                    if (!_creating)
+                    if (!_creating && !_adminMode)
                       Align(
                         alignment: Alignment.center,
                         child: TextButton(
@@ -210,7 +225,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                     TextButton(
-                      onPressed: _busy
+                      onPressed: _busy || _adminMode
                           ? null
                           : () => setState(() => _creating = !_creating),
                       child: Text(
@@ -218,6 +233,11 @@ class _AuthScreenState extends State<AuthScreen> {
                             ? 'Already have an account? Sign in'
                             : 'New to ChargeSpot? Create an account',
                       ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _busy ? null : () => setState(() { _adminMode = !_adminMode; _creating = false; }),
+                      icon: const Icon(Icons.admin_panel_settings_outlined),
+                      label: Text(_adminMode ? 'Back to driver sign in' : 'Administrator login'),
                     ),
                     const SizedBox(height: 12),
                     const InfoCard(
