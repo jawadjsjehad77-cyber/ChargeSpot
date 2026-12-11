@@ -50,8 +50,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final model = TextEditingController();
     final year = TextEditingController();
     final plate = TextEditingController();
-    final connector = TextEditingController();
-    final battery = TextEditingController();
 
     final result = await showDialog<bool>(
       context: context,
@@ -79,17 +77,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 controller: year,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: 'Year (optional)'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: connector,
-                decoration: const InputDecoration(labelText: 'Connector type (e.g. CCS2, Type 2)'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: battery,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Battery capacity (kWh)'),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -124,8 +111,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           model: model.text.trim(),
           year: year.text.trim().isEmpty ? null : year.text.trim(),
           plate: plate.text.trim().isEmpty ? null : plate.text.trim(),
-          connectorType: connector.text.trim().isEmpty ? null : connector.text.trim(),
-          batteryCapacityKwh: double.tryParse(battery.text.trim()),
         );
         if (mounted) setState(_reload);
       } catch (e) {
@@ -141,8 +126,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     model.dispose();
     year.dispose();
     plate.dispose();
-    connector.dispose();
-    battery.dispose();
   }
 
   void _showVehicleDetails(Map<String, dynamic> car) {
@@ -185,8 +168,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 detail('Model', car['model']?.toString()),
                 detail('Year', car['year']?.toString()),
                 detail('Plate number', car['plate']?.toString()),
-                detail('Connector type', car['connector_type']?.toString()),
-                detail('Battery capacity', car['battery_capacity_kwh'] == null ? null : '${car['battery_capacity_kwh']} kWh'),
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,

@@ -24,6 +24,7 @@ class AppRepository {
           user.email?.split('@').first ??
           'Driver',
       'email': user.email ?? '',
+      'role': user.appMetadata['role'] ?? 'driver',
     };
   }
 
