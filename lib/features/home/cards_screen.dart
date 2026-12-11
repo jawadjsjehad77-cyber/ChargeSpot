@@ -8,7 +8,7 @@ class _CardNumberFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
-    final limited = digits.length > 19 ? digits.substring(0, 19) : digits;
+    final limited = digits.length > 16 ? digits.substring(0, 16) : digits;
     final buffer = StringBuffer();
     for (var i = 0; i < limited.length; i++) {
       if (i > 0 && i % 4 == 0) buffer.write(' ');
@@ -44,7 +44,8 @@ class _CardsScreenState extends State<CardsScreen> {
   Future<void> _addCard() async {
     final number = TextEditingController();
     final holder = TextEditingController();
-    final expiry = TextEditingController();
+    final month = TextEditingController();
+    final year = TextEditingController();
     final cvc = TextEditingController();
     final formKey = GlobalKey<FormState>();
     final saved = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
@@ -52,12 +53,129 @@ class _CardsScreenState extends State<CardsScreen> {
       content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextFormField(controller: holder, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Cardholder name'), validator: (v) => (v == null || v.trim().length < 2) ? 'Enter cardholder name' : null),
         const SizedBox(height: 10),
-        TextFormField(controller: number, keyboardType: TextInputType.number, inputFormatters: [_CardNumberFormatter()], maxLength: 23, decoration: const InputDecoration(labelText: 'Card number'), validator: (v) { final d = (v ?? '').replaceAll(RegExp(r'\D'), ''); return d.length < 13 || d.length > 19 || !_luhn(d) ? 'Enter a valid demo card number' : null; }),
+        TextFormField(controller: number, keyboardType: TextInputType.number, inputFormatters: [_CardNumberFormatter()], maxLength: 19, decoration: const InputDecoration(labelText: 'Card number', counterText: ''), validator: (v) { final d = (v ?? '').replaceAll(RegExp(r'\D'), ''); return d.length != 16 || !_luhn(d) ? 'Enter exactly 16 valid digits' : null; }),
         const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: TextFormField(controller: expiry, keyboardType: TextInputType.datetime, decoration: const InputDecoration(labelText: 'MM/YY'), validator: (v) { final m = RegExp(r'^(0[1-9]|1[0-2])/(\d{2})$').firstMatch((v ?? '').trim()); if (m == null) return 'MM/YY'; final y = 2000 + int.parse(m.group(2)!); final mo = int.parse(m.group(1)!); return y < DateTime.now().year || (y == DateTime.now().year && mo < DateTime.now().month) ? 'Expired' : null; })),
-          const SizedBox(width: 10),
-          Expanded(child: TextFormField(controller: cvc, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'CVC'), validator: (v) => RegExp(r'^\d{3,4}$').hasMatch(v ?? '') ? null : '3–4 digits')),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: TextFormField(controller: month, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)], decoration: const InputDecoration(labelText: 'MM'), validator: (v) { final m = int.tryParse(v ?? ''); if (m == null || m < 1 || m > 12) return '01–12'; return null; })),
+          const SizedBox(width: 8),
+          Expanded(child: TextFormField(controller: year, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)], decoration: const InputDecoration(labelText: 'YY'), validator: (v) { if (!RegExp(r'^\\d{2}
+        const SizedBox(height: 8),
+        const Text('Demo payment form only. No real charge is made. Full card number and CVC are validated on this device and never stored.', style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, formKey.currentState?.validate() ?? false), child: const Text('Save demo card')),
+      ],
+    ));
+    if (saved == true) {
+      final digits = number.text.replaceAll(RegExp(r'\D'), '');
+      final expMonth = int.parse(month.text);
+      final expYear = 2000 + int.parse(year.text);
+      final brand = digits.startsWith('4') ? 'Visa' : (digits.startsWith('5') || digits.startsWith('2') ? 'Mastercard' : 'Card');
+      try {
+        await AppRepository().addDemoPaymentMethod(brand: brand, last4: digits.substring(digits.length - 4), month: expMonth, year: expYear);
+        if (mounted) setState(_reload);
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save demo card: $e')));
+      }
+    }
+    number.dispose(); holder.dispose(); month.dispose(); year.dispose(); cvc.dispose();
+  }
+
+  Future<void> _remove(String id) async {
+    await AppRepository().deletePaymentMethod(id);
+    if (mounted) setState(_reload);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Payment cards'), centerTitle: true),
+    body: RefreshIndicator(onRefresh: () async { setState(_reload); await _cards; },
+      child: FutureBuilder<List<Map<String, dynamic>>>(future: _cards, builder: (context, s) {
+        if (s.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (s.hasError) return Center(child: Text('Unable to load cards: ${s.error}'));
+        final cards = s.data ?? [];
+        if (cards.isEmpty) return ListView(padding: const EdgeInsets.all(24), children: [
+          const SizedBox(height: 120),
+          const Icon(Icons.credit_card, size: 62, color: AppTheme.green),
+          const SizedBox(height: 18),
+          Center(child: FilledButton.icon(onPressed: _addCard, icon: const Icon(Icons.add_card), label: const Text('Add a card'))),
+          const SizedBox(height: 16),
+        ]);
+        return ListView(padding: const EdgeInsets.all(18), children: [
+          Container(decoration: BoxDecoration(boxShadow: [BoxShadow(color: AppTheme.greenDark.withOpacity(.22), blurRadius: 14, offset: const Offset(0, 5))], borderRadius: BorderRadius.circular(14)), child: FilledButton.icon(onPressed: _addCard, icon: const Icon(Icons.add_card), label: const Text('Add a card'))),
+          const SizedBox(height: 14),
+          ...cards.map((c) => Card(child: ListTile(
+            leading: const Icon(Icons.credit_card, color: AppTheme.greenDark, size: 30),
+            title: Text('${c['brand'] ?? 'Card'}  •••• ${c['last4'] ?? '----'}'),
+            subtitle: Text('Expires ${c['exp_month']}/${c['exp_year']} · Demo'),
+            trailing: IconButton(icon: const Icon(Icons.delete_outline, color: AppTheme.danger), onPressed: () => _remove(c['id'].toString())),
+          ))),
+        ]);
+      }),
+    ),
+  );
+}
+).hasMatch(v ?? '')) return 'YY'; final y = 2000 + int.parse(v!); final m = int.tryParse(month.text) ?? 0; return y < DateTime.now().year || (y == DateTime.now().year && m < DateTime.now().month) ? 'Expired' : null; })),
+          const SizedBox(width: 8),
+          Expanded(child: TextFormField(controller: cvc, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)], decoration: const InputDecoration(labelText: 'CVC'), validator: (v) => RegExp(r'^\\d{3,4}
+        const SizedBox(height: 8),
+        const Text('Demo payment form only. No real charge is made. Full card number and CVC are validated on this device and never stored.', style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, formKey.currentState?.validate() ?? false), child: const Text('Save demo card')),
+      ],
+    ));
+    if (saved == true) {
+      final digits = number.text.replaceAll(RegExp(r'\D'), '');
+      final exp = expiry.text.split('/');
+      final brand = digits.startsWith('4') ? 'Visa' : (digits.startsWith('5') || digits.startsWith('2') ? 'Mastercard' : 'Card');
+      try {
+        await AppRepository().addDemoPaymentMethod(brand: brand, last4: digits.substring(digits.length - 4), month: int.parse(exp[0]), year: 2000 + int.parse(exp[1]));
+        if (mounted) setState(_reload);
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save demo card: $e')));
+      }
+    }
+    number.dispose(); holder.dispose(); expiry.dispose(); cvc.dispose();
+  }
+
+  Future<void> _remove(String id) async {
+    await AppRepository().deletePaymentMethod(id);
+    if (mounted) setState(_reload);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Payment cards'), centerTitle: true),
+    body: RefreshIndicator(onRefresh: () async { setState(_reload); await _cards; },
+      child: FutureBuilder<List<Map<String, dynamic>>>(future: _cards, builder: (context, s) {
+        if (s.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        if (s.hasError) return Center(child: Text('Unable to load cards: ${s.error}'));
+        final cards = s.data ?? [];
+        if (cards.isEmpty) return ListView(padding: const EdgeInsets.all(24), children: [
+          const SizedBox(height: 120),
+          const Icon(Icons.credit_card, size: 62, color: AppTheme.green),
+          const SizedBox(height: 18),
+          Center(child: InkWell(onTap: _addCard, child: const Padding(padding: EdgeInsets.all(8), child: Text('Add a card', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppTheme.navy))))),
+          const SizedBox(height: 16),
+        ]);
+        return ListView(padding: const EdgeInsets.all(18), children: [
+          FilledButton.icon(onPressed: _addCard, icon: const Icon(Icons.add_card), label: const Text('Add a card')),
+          const SizedBox(height: 14),
+          ...cards.map((c) => Card(child: ListTile(
+            leading: const Icon(Icons.credit_card, color: AppTheme.greenDark, size: 30),
+            title: Text('${c['brand'] ?? 'Card'}  •••• ${c['last4'] ?? '----'}'),
+            subtitle: Text('Expires ${c['exp_month']}/${c['exp_year']} · Demo'),
+            trailing: IconButton(icon: const Icon(Icons.delete_outline, color: AppTheme.danger), onPressed: () => _remove(c['id'].toString())),
+          ))),
+        ]);
+      }),
+    ),
+  );
+}
+).hasMatch(v ?? '') ? null : '3–4 digits')),
         ]),
         const SizedBox(height: 8),
         const Text('Demo payment form only. No real charge is made. Full card number and CVC are validated on this device and never stored.', style: TextStyle(color: AppTheme.muted, fontSize: 11)),
