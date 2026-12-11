@@ -1,6 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/services/app_repository.dart';
 import '../../core/theme/app_theme.dart';
+
+class _CardNumberFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'\\D'), '');
+    final limited = digits.length > 19 ? digits.substring(0, 19) : digits;
+    final buffer = StringBuffer();
+    for (var i = 0; i < limited.length; i++) {
+      if (i > 0 && i % 4 == 0) buffer.write(' ');
+      buffer.write(limited[i]);
+    }
+    final text = buffer.toString();
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+}
 
 class CardsScreen extends StatefulWidget {
   const CardsScreen({super.key});
@@ -35,7 +51,7 @@ class _CardsScreenState extends State<CardsScreen> {
       content: Form(key: formKey, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         TextFormField(controller: holder, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Cardholder name'), validator: (v) => (v == null || v.trim().length < 2) ? 'Enter cardholder name' : null),
         const SizedBox(height: 10),
-        TextFormField(controller: number, keyboardType: TextInputType.number, maxLength: 19, decoration: const InputDecoration(labelText: 'Card number'), validator: (v) { final d = (v ?? '').replaceAll(RegExp(r'\D'), ''); return d.length < 13 || d.length > 19 || !_luhn(d) ? 'Enter a valid demo card number' : null; }),
+        TextFormField(controller: number, keyboardType: TextInputType.number, inputFormatters: [_CardNumberFormatter()], maxLength: 23, decoration: const InputDecoration(labelText: 'Card number'), validator: (v) { final d = (v ?? '').replaceAll(RegExp(r'\D'), ''); return d.length < 13 || d.length > 19 || !_luhn(d) ? 'Enter a valid demo card number' : null; }),
         const SizedBox(height: 10),
         Row(children: [
           Expanded(child: TextFormField(controller: expiry, keyboardType: TextInputType.datetime, decoration: const InputDecoration(labelText: 'MM/YY'), validator: (v) { final m = RegExp(r'^(0[1-9]|1[0-2])/(\d{2})$').firstMatch((v ?? '').trim()); if (m == null) return 'MM/YY'; final y = 2000 + int.parse(m.group(2)!); final mo = int.parse(m.group(1)!); return y < DateTime.now().year || (y == DateTime.now().year && mo < DateTime.now().month) ? 'Expired' : null; })),
