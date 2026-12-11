@@ -89,7 +89,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             const SizedBox(height: 150),
             Icon(Icons.directions_car_outlined, size: 64, color: AppTheme.green),
             const SizedBox(height: 18),
-            const Center(child: Text('Want to assign your car?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.navy))),
+            Center(child: InkWell(onTap: _assignVehicle, child: const Padding(padding: EdgeInsets.all(8), child: Text('Want to assign your car?', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppTheme.navy))))),
             const SizedBox(height: 14),
             Padding(padding: const EdgeInsets.symmetric(horizontal: 36), child: FilledButton(onPressed: _assignVehicle, child: const Text('Assign car'))),
           ]);
