@@ -444,7 +444,7 @@ class _SessionHistoryScreen extends StatelessWidget {
               final end = DateTime.tryParse(session['end_time']?.toString() ?? '');
               final window = start == null || end == null
                   ? 'Completed session'
-                  : '\${TimeOfDay.fromDateTime(start).format(context)} – \${TimeOfDay.fromDateTime(end).format(context)}';
+                  : '${TimeOfDay.fromDateTime(start).format(context)} – ${TimeOfDay.fromDateTime(end).format(context)}';
               return Card(
                 child: ListTile(
                   leading: const CircleAvatar(
@@ -452,7 +452,7 @@ class _SessionHistoryScreen extends StatelessWidget {
                     child: Icon(Icons.check, color: AppTheme.greenDark),
                   ),
                   title: Text(session['station_name']?.toString() ?? 'Charging station'),
-                  subtitle: Text('\${session['station_address'] ?? ''}\n$window'),
+                  subtitle: Text('${session['station_address'] ?? ''}\n$window'),
                   trailing: const Text('COMPLETED', style: TextStyle(color: AppTheme.greenDark, fontSize: 10, fontWeight: FontWeight.w700)),
                 ),
               );
