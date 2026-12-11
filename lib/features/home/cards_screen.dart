@@ -87,6 +87,7 @@ class _CardsScreenState extends State<CardsScreen> {
                     final value = int.tryParse(v ?? '');
                     return !RegExp(r'^\d{2}$').hasMatch(v ?? '') || value == null || value < 1 || value > 12
                         ? 'Use 01–12' : null;
+                  },
                 )),
                 const SizedBox(width: 8),
                 Expanded(child: TextFormField(
