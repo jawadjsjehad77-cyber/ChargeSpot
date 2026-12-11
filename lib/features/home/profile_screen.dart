@@ -24,7 +24,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
   Future<void> _refresh() async {
     setState(_reload);
-    await Future.wait([_vehicles, _sessions, _notifications]);
+    await _vehicles;
+    await _sessions;
+    await _notifications;
   }
   String get _initials => widget.userName.trim().split(RegExp(r'\s+')).take(2).where((s) => s.isNotEmpty).map((s) => s[0].toUpperCase()).join();
 
@@ -46,7 +48,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Profile'), centerTitle: true),
-    body: RefreshIndicator(onRefresh: _refresh, child: ListView(physics: const AlwaysScrollableScrollPhysics(),
+    body: RefreshIndicator(onRefresh: _refresh, child: ListView(physics: const AlwaysScrollableScrollPhysics(),physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
       children: [
         Center(child: Column(children: [
