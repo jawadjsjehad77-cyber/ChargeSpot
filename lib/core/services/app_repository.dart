@@ -74,6 +74,8 @@ class AppRepository {
     required String model,
     String? year,
     String? plate,
+    String? connectorType,
+    double? batteryCapacityKwh,
   }) async {
     await _db.from('vehicles').insert({
       'user_id': _uid,
@@ -81,6 +83,8 @@ class AppRepository {
       'model': model,
       'year': year,
       'plate': plate,
+      'connector_type': connectorType,
+      'battery_capacity_kwh': batteryCapacityKwh,
     });
   }
 
