@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/services/app_repository.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_widgets.dart';
 
 class CardsScreen extends StatefulWidget {
   const CardsScreen({super.key});
