@@ -59,7 +59,7 @@ create or replace function public.is_chargespot_account_active()
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.user_profiles p where p.id = auth.uid() and p.is_blocked = false)
 $$;
-revoke all on function public.is_chargespot_account_active() from public;
+revoke all on function public.is_chargespot_account_active() from public, anon;
 grant execute on function public.is_chargespot_account_active() to authenticated;
 
 drop policy if exists "active accounts only sessions" on public.charging_sessions;
