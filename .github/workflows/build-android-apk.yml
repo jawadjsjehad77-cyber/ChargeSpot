@@ -27,6 +27,27 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Install Android NDK (retry interrupted SDK downloads)
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          NDK_PACKAGE="ndk;28.2.13676358"
+          for attempt in 1 2 3; do
+            echo "Installing ${NDK_PACKAGE} (attempt ${attempt}/3)"
+            rm -rf "${SDK_ROOT}/ndk/28.2.13676358"
+            if yes | "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install "${NDK_PACKAGE}" --sdk_root="${SDK_ROOT}"; then
+              break
+            fi
+            if [ "${attempt}" -eq 3 ]; then
+              echo "NDK installation failed after 3 attempts" >&2
+              exit 1
+            fi
+            sleep $((attempt * 15))
+          done
+          test -f "${SDK_ROOT}/ndk/28.2.13676358/source.properties"
+          cat "${SDK_ROOT}/ndk/28.2.13676358/source.properties"
+
       - name: Prepare centered transparent ChargeSpot icons
         run: |
           python -m pip install --quiet pillow
