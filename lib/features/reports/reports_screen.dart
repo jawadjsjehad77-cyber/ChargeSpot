@@ -92,6 +92,28 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
   }
 
+  Future<void> _markCompleted(String id) async {
+    try {
+      await AppRepository().updateSessionStatus(id, 'completed');
+      if (mounted) setState(_reload);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update session: $e')),
+      );
+    }
+  }
+
+  Future<void> _openHistory(List<Map<String, dynamic>> sessions) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _SessionHistoryScreen(
+          sessions: sessions.where((s) => s['status'] == 'completed').toList(),
+        ),
+      ),
+    );
+  }
+
   Future<void> _addSession() async {
     await Navigator.push(
       context,
@@ -272,13 +294,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       isThreeLine: true,
-                      trailing: Text(
-                        _status(session['status']?.toString() ?? 'planned'),
-                        style: const TextStyle(
-                          color: AppTheme.greenDark,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if ((session['status']?.toString() ?? 'planned') == 'planned')
+                            IconButton(
+                              tooltip: 'Mark as completed',
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.check_circle_outline, color: AppTheme.greenDark),
+                              onPressed: id.isEmpty ? null : () => _markCompleted(id),
+                            ),
+                          Text(
+                            _status(session['status']?.toString() ?? 'planned'),
+                            style: const TextStyle(color: AppTheme.greenDark, fontSize: 10, fontWeight: FontWeight.w700),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -363,6 +393,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ],
       ),
     ),
+    floatingActionButton: FutureBuilder<List<Map<String, dynamic>>>(
+      future: _sessions,
+      builder: (context, snapshot) => FloatingActionButton(
+        heroTag: 'session-history',
+        tooltip: 'Completed session history',
+        onPressed: snapshot.hasData ? () => _openHistory(snapshot.data!) : null,
+        child: const Icon(Icons.history),
+      ),
+    ),
     bottomNavigationBar: _selectionMode && _selectedSessionIds.isNotEmpty
         ? SafeArea(
             child: Padding(
@@ -385,4 +424,39 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   String _status(String value) => value.replaceAll('_', ' ').toUpperCase();
+}
+
+class _SessionHistoryScreen extends StatelessWidget {
+  const _SessionHistoryScreen({required this.sessions});
+  final List<Map<String, dynamic>> sessions;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Session history'), centerTitle: true),
+    body: sessions.isEmpty
+        ? const Center(child: Text('No completed sessions yet.'))
+        : ListView.builder(
+            padding: const EdgeInsets.all(18),
+            itemCount: sessions.length,
+            itemBuilder: (context, index) {
+              final session = sessions[index];
+              final start = DateTime.tryParse(session['start_time']?.toString() ?? '');
+              final end = DateTime.tryParse(session['end_time']?.toString() ?? '');
+              final window = start == null || end == null
+                  ? 'Completed session'
+                  : '\${TimeOfDay.fromDateTime(start).format(context)} – \${TimeOfDay.fromDateTime(end).format(context)}';
+              return Card(
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: AppTheme.lightGreen,
+                    child: Icon(Icons.check, color: AppTheme.greenDark),
+                  ),
+                  title: Text(session['station_name']?.toString() ?? 'Charging station'),
+                  subtitle: Text('\${session['station_address'] ?? ''}\n$window'),
+                  trailing: const Text('COMPLETED', style: TextStyle(color: AppTheme.greenDark, fontSize: 10, fontWeight: FontWeight.w700)),
+                ),
+              );
+            },
+          ),
+  );
 }
