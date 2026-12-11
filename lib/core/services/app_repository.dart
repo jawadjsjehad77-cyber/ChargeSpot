@@ -134,7 +134,8 @@ class AppRepository {
 
   Future<List<Map<String, dynamic>>> adminDrivers() async {
     final rows = await _db.from('user_profiles')
-        .select('id, full_name, email, is_blocked, created_at')
+        .select('id, full_name, email, is_blocked, created_at, role')
+        .neq('role', 'administrator')
         .order('created_at', ascending: false);
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
