@@ -32,21 +32,34 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          NDK_DIR="${SDK_ROOT}/ndk/28.2.13676358"
           NDK_PACKAGE="ndk;28.2.13676358"
+
           for attempt in 1 2 3; do
             echo "Installing ${NDK_PACKAGE} (attempt ${attempt}/3)"
-            rm -rf "${SDK_ROOT}/ndk/28.2.13676358"
-            if yes | "${SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install "${NDK_PACKAGE}" --sdk_root="${SDK_ROOT}"; then
+            rm -rf "${NDK_DIR}"
+
+            # sdkmanager may close stdin after accepting its prompts. Ignore
+            # yes(1)'s expected broken-pipe status, but preserve sdkmanager's.
+            set +o pipefail
+            yes 2>/dev/null | "${SDKMANAGER}" --install "${NDK_PACKAGE}" --sdk_root="${SDK_ROOT}"
+            install_status=$?
+            set -o pipefail
+
+            if [ "${install_status}" -eq 0 ] && [ -f "${NDK_DIR}/source.properties" ]; then
               break
             fi
+
             if [ "${attempt}" -eq 3 ]; then
-              echo "NDK installation failed after 3 attempts" >&2
+              echo "NDK installation failed after 3 attempts (sdkmanager exit: ${install_status})" >&2
               exit 1
             fi
             sleep $((attempt * 15))
           done
-          test -f "${SDK_ROOT}/ndk/28.2.13676358/source.properties"
-          cat "${SDK_ROOT}/ndk/28.2.13676358/source.properties"
+
+          test -f "${NDK_DIR}/source.properties"
+          cat "${NDK_DIR}/source.properties"
 
       - name: Prepare centered transparent ChargeSpot icons
         run: |
