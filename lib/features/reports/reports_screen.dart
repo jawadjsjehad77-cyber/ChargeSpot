@@ -294,9 +294,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       isThreeLine: true,
-                      trailing: Row(
+                      trailing: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          Text(
+                            _status(session['status']?.toString() ?? 'planned'),
+                            style: const TextStyle(color: AppTheme.greenDark, fontSize: 10, fontWeight: FontWeight.w700),
+                          ),
                           if ((session['status']?.toString() ?? 'planned') == 'planned')
                             IconButton(
                               tooltip: 'Mark as completed',
@@ -304,10 +308,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               icon: const Icon(Icons.check_circle_outline, color: AppTheme.greenDark),
                               onPressed: id.isEmpty ? null : () => _markCompleted(id),
                             ),
-                          Text(
-                            _status(session['status']?.toString() ?? 'planned'),
-                            style: const TextStyle(color: AppTheme.greenDark, fontSize: 10, fontWeight: FontWeight.w700),
-                          ),
                         ],
                       ),
                     ),
