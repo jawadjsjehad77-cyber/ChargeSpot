@@ -1,6 +1,6 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
 // ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures, unnecessary_underscores
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/services/app_repository.dart';
 import '../../core/theme/app_theme.dart';
