@@ -280,392 +280,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
           TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4,
             decoration: const InputDecoration(labelText: 'Last 4 digits only')),
           Row(children: [
-            Expanded(child: TextField(controller: month, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Expiry month'))),
+            Expanded(child: TextField(controller: month, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Expiry month'))),
             const SizedBox(width: 12),
-            Expanded(child: TextField(controller: year, keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Expiry year'))),
+            Expanded(child: TextField(controller: year, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Expiry year'))),
           ]),
           const SizedBox(height: 8),
-          const Text('Demo only. Do not enter a real card number. Only the last four digits are stored.',
-            style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+          const Text('Demo only. Do not enter a real card number. Only the last four digits are stored.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context,
-            last4.text.trim().length == 4 && RegExp(r'^\d{4}
-    final value = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Notification preferences'),
-        children: [
-          RadioListTile<String>(
-            value: 'off',
-            groupValue: current,
-            title: const Text('Turn notifications off'),
-            onChanged: (v) => Navigator.pop(context, v),
-          ),
-          RadioListTile<String>(
-            value: 'session_end',
-            groupValue: current,
-            title: const Text('Notify me when a session ends'),
-            onChanged: (v) => Navigator.pop(context, v),
-          ),
-          RadioListTile<String>(
-            value: 'all_changes',
-            groupValue: current,
-            title: const Text('Notify me about all session changes'),
-            onChanged: (v) => Navigator.pop(context, v),
-          ),
-        ],
-      ),
-    );
-
-    if (value != null) {
-      try {
-        await AppRepository().setNotificationPreference(value);
-        if (mounted) setState(_reload);
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not save preference: $e')),
-          );
-        }
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profile'), centerTitle: true),
-      body: LayoutBuilder(
-        builder: (context, constraints) => FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: constraints.maxWidth,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.all(12),
-                      leading: CircleAvatar(
-                        radius: 26,
-                        backgroundColor: AppTheme.navy,
-                        child: Text(
-                          _initials.isEmpty ? 'CS' : _initials,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      title: Text(
-                        widget.userName,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      subtitle: Text(
-                        widget.userEmail,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  FutureBuilder<List<Map<String, dynamic>>>(
-                    future: _sessions,
-                    builder: (context, sessionSnapshot) =>
-                        FutureBuilder<List<Map<String, dynamic>>>(
-                          future: _vehicles,
-                          builder: (context, vehicleSnapshot) => Row(
-                            children: [
-                              Expanded(
-                                child: _stat(
-                                  'Total sessions',
-                                  sessionSnapshot.data?.length.toString() ??
-                                      '—',
-                                  Icons.bolt,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: _stat(
-                                  'My vehicles',
-                                  vehicleSnapshot.data?.length.toString() ??
-                                      '—',
-                                  Icons.directions_car,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'My vehicles',
-                        style: TextStyle(
-                          color: AppTheme.navy,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: _addVehicle,
-                        icon: const Icon(Icons.add, size: 18),
-                        label: const Text('Add vehicle'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    height: 94,
-                    child: FutureBuilder<List<Map<String, dynamic>>>(
-                      future: _vehicles,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        }
-                        final items = snapshot.data ?? [];
-                        if (items.isEmpty) {
-                          return InfoCard(
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.directions_car_outlined,
-                                  color: AppTheme.muted,
-                                ),
-                                const SizedBox(width: 10),
-                                const Expanded(
-                                  child: Text(
-                                    'No vehicles yet. Add your first car.',
-                                    style: TextStyle(color: AppTheme.muted),
-                                  ),
-                                ),
-                                TextButton(
-                                  onPressed: _addVehicle,
-                                  child: const Text('Add'),
-                                ),
-                              ],
-                            ),
-                          );
-                        }
-                        return ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: items.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(width: 10),
-                          itemBuilder: (context, index) {
-                            final car = items[index];
-                            return SizedBox(
-                              width: 220,
-                              child: Material(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(15),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(15),
-                                  onTap: () => _showVehicleDetails(car),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(15),
-                                      border: Border.all(
-                                        color: AppTheme.border,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.electric_car,
-                                          color: AppTheme.greenDark,
-                                          size: 28,
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                '${car['make']} ${car['model']}',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w800,
-                                                  color: AppTheme.navy,
-                                                ),
-                                              ),
-                                              Text(
-                                                car['year']?.toString() ??
-                                                    'Electric vehicle',
-                                                style: const TextStyle(
-                                                  color: AppTheme.muted,
-                                                  fontSize: 11,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const Icon(
-                                          Icons.chevron_right,
-                                          color: AppTheme.muted,
-                                          size: 18,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    const Text('Payment methods', style: TextStyle(
-                      color: AppTheme.navy, fontSize: 16, fontWeight: FontWeight.w800)),
-                    TextButton.icon(onPressed: _addDemoPaymentMethod,
-                      icon: const Icon(Icons.add, size: 18), label: const Text('Add demo card')),
-                  ]),
-                  FutureBuilder<List<Map<String, dynamic>>>(
-                    future: _paymentMethods,
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
-                      final cards = snapshot.data ?? [];
-                      if (cards.isEmpty) return const InfoCard(child: Text(
-                        'No saved demo cards. Add a sample card to demonstrate payments.'));
-                      return Column(children: cards.map((card) => Card(child: ListTile(
-                        leading: const Icon(Icons.credit_card, color: AppTheme.greenDark),
-                        title: Text('${card['brand'] ?? 'Card'} •••• ${card['last4'] ?? '0000'}'),
-                        subtitle: Text('Expires ${card['exp_month'] ?? '--'}/${card['exp_year'] ?? '----'} · Demo only'),
-                        trailing: IconButton(tooltip: 'Remove demo card',
-                          icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
-                          onPressed: () => _deleteDemoPaymentMethod(card['id'].toString())),
-                      ))).toList());
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Preferences',
-                    style: TextStyle(
-                      color: AppTheme.navy,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Card(
-                    child: FutureBuilder<String>(
-                      future: _notifications,
-                      builder: (context, snapshot) {
-                        final mode = snapshot.data ?? 'all_changes';
-                        final label = mode == 'off'
-                            ? 'Off'
-                            : mode == 'session_end'
-                            ? 'Session ends'
-                            : 'All session changes';
-                        return ListTile(
-                          dense: true,
-                          leading: const Icon(Icons.notifications_outlined),
-                          title: const Text('Notifications'),
-                          subtitle: Text(label),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _chooseNotifications(mode),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 46,
-                    child: OutlinedButton.icon(
-                      onPressed: widget.onSignOut,
-                      icon: const Icon(Icons.logout),
-                      label: const Text('Sign out'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.danger,
-                        side: const BorderSide(color: AppTheme.danger),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'ChargeSpot · Saudi Arabia',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: AppTheme.muted, fontSize: 10),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _stat(String label, String value, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: AppTheme.border),
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: AppTheme.greenDark),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.navy,
-                  ),
-                ),
-                Text(
-                  label,
-                  style: const TextStyle(fontSize: 10, color: AppTheme.muted),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-).hasMatch(last4.text.trim()) &&
-            (int.tryParse(month.text) ?? 0) >= 1 && (int.tryParse(month.text) ?? 13) <= 12 &&
-            (int.tryParse(year.text) ?? 0) >= DateTime.now().year),
-            child: const Text('Save demo card')),
+          FilledButton(onPressed: () {
+            final monthValue = int.tryParse(month.text.trim()) ?? 0;
+            final yearValue = int.tryParse(year.text.trim()) ?? 0;
+            final valid = last4.text.trim().length == 4 && int.tryParse(last4.text.trim()) != null && monthValue >= 1 && monthValue <= 12 && yearValue >= DateTime.now().year;
+            Navigator.pop(context, valid);
+          }, child: const Text('Save demo card')),
         ],
       ),
     );
     if (result == true) {
       try {
         final db = Supabase.instance.client;
+        final userId = db.auth.currentUser!.id;
         await db.from('payment_methods').update({'is_default': false}).eq('is_default', true);
         await db.from('payment_methods').insert({
+          'user_id': userId,
           'provider': 'demo',
-          'provider_payment_method_id': 'demo-${DateTime.now().microsecondsSinceEpoch}',
+          'provider_payment_method_id': 'demo-' + DateTime.now().microsecondsSinceEpoch.toString(),
           'brand': brand.text.trim().isEmpty ? 'Card' : brand.text.trim(),
           'last4': last4.text.trim(),
           'exp_month': int.parse(month.text.trim()),
@@ -674,8 +315,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         });
         if (mounted) setState(_reload);
       } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save demo card: $error')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save demo card: ' + error.toString())));
       }
     }
     last4.dispose(); brand.dispose(); month.dispose(); year.dispose();
@@ -686,11 +326,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await Supabase.instance.client.from('payment_methods').delete().eq('id', id);
       if (mounted) setState(_reload);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not remove demo card: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not remove demo card: ' + error.toString())));
     }
   }
-
   Future<void> _chooseNotifications(String current) async {
     final value = await showDialog<String>(
       context: context,
