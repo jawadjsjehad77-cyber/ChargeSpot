@@ -25,6 +25,7 @@ class AppRepository {
           'Driver',
       'email': user.email ?? '',
       'role': user.appMetadata['role'] ?? 'driver',
+      'is_blocked': profile?['is_blocked'] == true,
     };
   }
 
@@ -128,6 +129,62 @@ class AppRepository {
 
   Future<void> addReport(Map<String, dynamic> report) async {
     await _db.from('station_reports').insert({...report, 'user_id': _uid});
+  }
+
+
+  Future<List<Map<String, dynamic>>> adminDrivers() async {
+    final rows = await _db.from('user_profiles')
+        .select('id, full_name, email, is_blocked, created_at')
+        .order('created_at', ascending: false);
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<Map<String, dynamic>> adminDriverDetails(String userId) async {
+    final results = await Future.wait([
+      _db.from('charging_sessions').select()
+          .eq('user_id', userId).order('created_at', ascending: false),
+      _db.from('vehicles').select()
+          .eq('user_id', userId).order('created_at', ascending: false),
+    ]);
+    return {
+      'sessions': (results[0] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      'vehicles': (results[1] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+    };
+  }
+
+  Future<void> setDriverBlocked(String userId, bool blocked) async {
+    await _db.rpc('admin_set_driver_blocked', params: {
+      'target_user_id': userId,
+      'blocked': blocked,
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> paymentMethods() async {
+    final rows = await _db.from('payment_methods').select()
+        .order('created_at', ascending: false);
+    return rows.map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<void> addDemoPaymentMethod({
+    required String brand,
+    required String last4,
+    required int month,
+    required int year,
+  }) async {
+    await _db.from('payment_methods').insert({
+      'user_id': _uid,
+      'provider': 'demo',
+      'provider_payment_method_id': 'demo-${DateTime.now().microsecondsSinceEpoch}',
+      'brand': brand,
+      'last4': last4,
+      'exp_month': month,
+      'exp_year': year,
+      'is_default': true,
+    });
+  }
+
+  Future<void> deletePaymentMethod(String id) async {
+    await _db.from('payment_methods').delete().eq('id', id).eq('user_id', _uid);
   }
 
   Future<List<String>> favorites() async => <String>[];
