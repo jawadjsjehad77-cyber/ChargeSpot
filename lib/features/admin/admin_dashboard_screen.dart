@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/services/app_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 
@@ -10,243 +11,123 @@ class AdminDashboardScreen extends StatefulWidget {
   @override
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
-
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   final _db = Supabase.instance.client;
   late Future<Map<String, int>> _stats;
   late Future<List<Map<String, dynamic>>> _chargers;
   late Future<List<Map<String, dynamic>>> _users;
-
   @override
-  void initState() {
-    super.initState();
-    _reload();
-  }
-
+  void initState() { super.initState(); _reload(); }
   void _reload() {
     _stats = _loadStats();
-    _chargers = _db
-        .from('chargers')
-        .select()
-        .order('created_at', ascending: false);
-    _users = _db
-        .from('user_profiles')
-        .select()
-        .order('created_at', ascending: false);
+    _chargers = _db.from('chargers').select().order('created_at', ascending: false);
+    _users = AppRepository().adminDrivers();
   }
-
   Future<Map<String, int>> _loadStats() async {
-    final active = await _db
-        .from('chargers')
-        .select('id')
-        .eq('status', 'active');
-    final sessions = await _db
-        .from('charging_sessions')
-        .select('id')
-        .gte('created_at', DateTime.now().toIso8601String().substring(0, 10));
-    final reservations = await _db
-        .from('reservations')
-        .select('id')
-        .eq('status', 'reserved');
-    final flagged = await _db
-        .from('chargers')
-        .select('id')
-        .neq('status', 'active');
-    return {
-      'Active chargers': active.length,
-      'Sessions today': sessions.length,
-      'Reservations': reservations.length,
-      'Flagged / unavailable': flagged.length,
-    };
+    final active = await _db.from('chargers').select('id').eq('status', 'active');
+    final sessions = await _db.from('charging_sessions').select('id').gte('created_at', DateTime.now().toIso8601String().substring(0, 10));
+    final reservations = await _db.from('reservations').select('id').eq('status', 'reserved');
+    final blocked = await _db.from('user_profiles').select('id').eq('is_blocked', true);
+    return {'Active chargers': active.length, 'Sessions today': sessions.length, 'Reservations': reservations.length, 'Blocked drivers': blocked.length};
   }
-
   Future<void> _setStatus(Map<String, dynamic> charger, String status) async {
-    await _db
-        .from('chargers')
-        .update({
-          'status': status,
-          'updated_at': DateTime.now().toIso8601String(),
-        })
-        .eq('id', charger['id']);
+    await _db.from('chargers').update({'status': status, 'updated_at': DateTime.now().toIso8601String()}).eq('id', charger['id']);
     if (mounted) setState(_reload);
   }
-
+  Future<void> _openDriver(Map<String, dynamic> driver) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => AdminDriverDetailsScreen(driver: driver)));
+    if (mounted) setState(_reload);
+  }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Administrator dashboard'),
-      actions: [
-        IconButton(
-          onPressed: widget.onSignOut,
-          icon: const Icon(Icons.logout),
-          tooltip: 'Sign out',
-        ),
-      ],
-    ),
-    body: RefreshIndicator(
-      onRefresh: () async {
-        setState(_reload);
-        await _stats;
-      },
-      child: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          const BrandLogo(),
-          const SizedBox(height: 18),
-          const Text(
-            'Overview',
-            style: TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.navy,
-            ),
-          ),
-          const SizedBox(height: 10),
-          FutureBuilder<Map<String, int>>(
-            future: _stats,
-            builder: (context, s) {
-              if (s.hasError)
-                return InfoCard(
-                  child: Text('Unable to load statistics: ${s.error}'),
-                );
-              if (!s.hasData)
-                return const InfoCard(
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              final entries = s.data!.entries.toList();
-              return GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                childAspectRatio: 1.8,
-                children: entries
-                    .map(
-                      (e) => Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                '${e.value}',
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppTheme.greenDark,
-                                ),
-                              ),
-                              Text(
-                                e.key,
-                                style: const TextStyle(
-                                  color: AppTheme.muted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              );
-            },
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'Charger management',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.navy,
-            ),
-          ),
-          FutureBuilder<List<Map<String, dynamic>>>(
-            future: _chargers,
-            builder: (context, s) {
-              if (s.hasError)
-                return InfoCard(
-                  child: Text('Unable to load chargers: ${s.error}'),
-                );
-              if (!s.hasData) return const LinearProgressIndicator();
-              if (s.data!.isEmpty)
-                return const InfoCard(
-                  child: Text(
-                    'No charger records yet. Add charger records through the secured Supabase admin console.',
-                  ),
-                );
-              return Column(
-                children: s.data!
-                    .map(
-                      (c) => Card(
-                        child: ListTile(
-                          title: Text(c['station_name'] ?? 'Charger'),
-                          subtitle: Text(
-                            '${c['station_address'] ?? ''} • ${c['status']}',
-                          ),
-                          trailing: PopupMenuButton<String>(
-                            onSelected: (v) => _setStatus(c, v),
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
-                                value: 'active',
-                                child: Text('Active'),
-                              ),
-                              PopupMenuItem(
-                                value: 'flagged',
-                                child: Text('Flagged'),
-                              ),
-                              PopupMenuItem(
-                                value: 'out_of_service',
-                                child: Text('Out of service'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              );
-            },
-          ),
-          const SizedBox(height: 18),
-          const Text(
-            'Driver accounts',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.navy,
-            ),
-          ),
-          FutureBuilder<List<Map<String, dynamic>>>(
-            future: _users,
-            builder: (context, s) {
-              if (s.hasError)
-                return InfoCard(
-                  child: Text('Unable to load drivers: ${s.error}'),
-                );
-              if (!s.hasData) return const LinearProgressIndicator();
-              return Column(
-                children: s.data!
-                    .map(
-                      (u) => ListTile(
-                        leading: const CircleAvatar(child: Icon(Icons.person)),
-                        title: Text(u['full_name'] ?? 'Driver'),
-                        subtitle: Text(u['email'] ?? ''),
-                      ),
-                    )
-                    .toList(),
-              );
-            },
-          ),
-          const SizedBox(height: 18),
-          const InfoCard(
-            child: Text(
-              'Reports, revenue totals, charger occupancy and payment summaries require complete operator and payment-provider data. No estimated revenue is displayed as real revenue.',
-              style: TextStyle(color: AppTheme.muted, fontSize: 12),
-            ),
-          ),
-        ],
-      ),
-    ),
+    appBar: AppBar(title: const Text('Administrator dashboard'), actions: [IconButton(onPressed: widget.onSignOut, icon: const Icon(Icons.logout), tooltip: 'Sign out')]),
+    body: RefreshIndicator(onRefresh: () async { setState(_reload); await Future.wait([_stats, _users]); }, child: ListView(padding: const EdgeInsets.all(18), children: [
+      const Center(child: BrandLogo()), const SizedBox(height: 20),
+      const Text('Overview', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+      const SizedBox(height: 10),
+      FutureBuilder<Map<String, int>>(future: _stats, builder: (context, s) {
+        if (s.hasError) return InfoCard(child: Text('Unable to load statistics: ${s.error}'));
+        if (!s.hasData) return const LinearProgressIndicator();
+        return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, childAspectRatio: 1.8, children: s.data!.entries.map((e) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${e.value}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.greenDark)), Text(e.key, style: const TextStyle(color: AppTheme.muted, fontSize: 12))])))).toList());
+      }),
+      const SizedBox(height: 22),
+      const Text('Charger management', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+      FutureBuilder<List<Map<String, dynamic>>>(future: _chargers, builder: (context, s) {
+        if (s.hasError) return InfoCard(child: Text('Unable to load chargers: ${s.error}'));
+        if (!s.hasData) return const LinearProgressIndicator();
+        if (s.data!.isEmpty) return const InfoCard(child: Text('No charger records yet.'));
+        return Column(children: s.data!.map((c) => Card(child: ListTile(title: Text(c['station_name'] ?? 'Charger'), subtitle: Text('${c['station_address'] ?? ''} • ${c['status']}'), trailing: PopupMenuButton<String>(onSelected: (v) => _setStatus(c, v), itemBuilder: (_) => const [PopupMenuItem(value: 'active', child: Text('Active')), PopupMenuItem(value: 'flagged', child: Text('Flagged')), PopupMenuItem(value: 'out_of_service', child: Text('Out of service'))])))).toList());
+      }),
+      const SizedBox(height: 22),
+      const Text('Driver accounts', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+      const SizedBox(height: 6),
+      const Text('Select a driver to inspect their sessions and registered vehicles, or block their account.', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+      const SizedBox(height: 8),
+      FutureBuilder<List<Map<String, dynamic>>>(future: _users, builder: (context, s) {
+        if (s.hasError) return InfoCard(child: Text('Unable to load drivers: ${s.error}'));
+        if (!s.hasData) return const LinearProgressIndicator();
+        if (s.data!.isEmpty) return const InfoCard(child: Text('No driver accounts found.'));
+        return Column(children: s.data!.map((u) => Card(child: ListTile(onTap: () => _openDriver(u), leading: const CircleAvatar(child: Icon(Icons.person)), title: Text(u['full_name'] ?? 'Driver'), subtitle: Text('${u['email'] ?? ''}\n${u['is_blocked'] == true ? 'Blocked' : 'Active'}'), isThreeLine: true, trailing: const Icon(Icons.chevron_right)))).toList());
+      }),
+      const SizedBox(height: 18),
+      const InfoCard(child: Text('Payment processing and live charger occupancy require connected operator and payment-provider integrations. The app does not display estimates as real transactions.', style: TextStyle(color: AppTheme.muted, fontSize: 12))),
+    ])),
   );
+}
+
+class AdminDriverDetailsScreen extends StatefulWidget {
+  const AdminDriverDetailsScreen({super.key, required this.driver});
+  final Map<String, dynamic> driver;
+  @override
+  State<AdminDriverDetailsScreen> createState() => _AdminDriverDetailsScreenState();
+}
+class _AdminDriverDetailsScreenState extends State<AdminDriverDetailsScreen> {
+  late Future<Map<String, dynamic>> _details;
+  bool _busy = false;
+  @override
+  void initState() { super.initState(); _reload(); }
+  void _reload() => _details = AppRepository().adminDriverDetails(widget.driver['id'].toString());
+  Future<void> _toggleBlocked() async {
+    final current = widget.driver['is_blocked'] == true;
+    final next = !current;
+    final yes = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: Text(next ? 'Block this driver?' : 'Unblock this driver?'), content: Text(next ? 'This driver will be denied access to ChargeSpot when they sign in.' : 'This driver will be allowed to sign in again.'), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(next ? 'Block account' : 'Unblock account'))]));
+    if (yes != true) return;
+    setState(() => _busy = true);
+    try {
+      await AppRepository().setDriverBlocked(widget.driver['id'].toString(), next);
+      if (!mounted) return;
+      setState(() { widget.driver['is_blocked'] = next; _reload(); });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(next ? 'Driver account blocked.' : 'Driver account unblocked.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update account: $e')));
+    } finally { if (mounted) setState(() => _busy = false); }
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Driver details'), centerTitle: true),
+    body: FutureBuilder<Map<String, dynamic>>(future: _details, builder: (context, s) {
+      if (s.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+      if (s.hasError) return Center(child: Text('Unable to load driver details: ${s.error}'));
+      final data = s.data!;
+      final sessions = data['sessions'] as List<Map<String, dynamic>>;
+      final vehicles = data['vehicles'] as List<Map<String, dynamic>>;
+      final blocked = widget.driver['is_blocked'] == true;
+      return ListView(padding: const EdgeInsets.all(18), children: [
+        Card(child: ListTile(leading: const CircleAvatar(child: Icon(Icons.person)), title: Text(widget.driver['full_name'] ?? 'Driver', style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(widget.driver['email'] ?? ''))),
+        const SizedBox(height: 12),
+        Row(children: [Expanded(child: _count('Sessions', sessions.length)), const SizedBox(width: 10), Expanded(child: _count('Vehicles', vehicles.length))]),
+        const SizedBox(height: 16),
+        FilledButton.icon(onPressed: _busy ? null : _toggleBlocked, style: FilledButton.styleFrom(backgroundColor: blocked ? AppTheme.greenDark : AppTheme.danger), icon: Icon(blocked ? Icons.lock_open : Icons.block), label: Text(_busy ? 'Please wait…' : (blocked ? 'Unblock driver' : 'Block driver'))),
+        const SizedBox(height: 22),
+        const Text('Charging sessions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+        if (sessions.isEmpty) const InfoCard(child: Text('This driver has no saved sessions.')),
+        ...sessions.map((s) => Card(child: ListTile(leading: const Icon(Icons.bolt, color: AppTheme.greenDark), title: Text(s['station_name'] ?? 'Charging station'), subtitle: Text('${s['station_address'] ?? ''}\nStatus: ${s['status'] ?? 'Unknown'}'), isThreeLine: true))),
+        const SizedBox(height: 18),
+        const Text('Registered vehicles', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+        if (vehicles.isEmpty) const InfoCard(child: Text('This driver has no registered vehicles.')),
+        ...vehicles.map((v) => Card(child: ListTile(leading: const Icon(Icons.electric_car, color: AppTheme.greenDark), title: Text('${v['make']} ${v['model']}'), subtitle: Text([v['year'], v['plate'], v['connector_type']].where((x) => x != null && x.toString().isNotEmpty).join(' · '))))),
+      ]);
+    }),
+  );
+  Widget _count(String label, int count) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [Text('$count', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: AppTheme.greenDark)), Text(label, style: const TextStyle(color: AppTheme.muted))])));
 }

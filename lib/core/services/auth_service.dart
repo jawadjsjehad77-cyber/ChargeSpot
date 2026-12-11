@@ -32,6 +32,14 @@ class AuthService {
       email: email.trim(),
       password: password,
     );
+    final user = _auth.auth.currentUser;
+    if (user == null) throw AuthException('Sign in failed.');
+    final profile = await _auth.from('user_profiles')
+        .select('is_blocked').eq('id', user.id).maybeSingle();
+    if (profile?['is_blocked'] == true) {
+      await _auth.auth.signOut();
+      throw AuthException('This account has been blocked. Contact ChargeSpot support.');
+    }
   }
 
   Future<void> resetPassword(String email) async {
