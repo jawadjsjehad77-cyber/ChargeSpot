@@ -98,9 +98,8 @@ class _CardsScreenState extends State<CardsScreen> {
           const SizedBox(height: 120),
           const Icon(Icons.credit_card, size: 62, color: AppTheme.green),
           const SizedBox(height: 18),
-          const Center(child: Text('Add a card', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppTheme.navy))),
+          Center(child: InkWell(onTap: _addCard, child: const Padding(padding: EdgeInsets.all(8), child: Text('Add a card', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppTheme.navy))))),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _addCard, child: const Text('Add a card')),
         ]);
         return ListView(padding: const EdgeInsets.all(18), children: [
           FilledButton.icon(onPressed: _addCard, icon: const Icon(Icons.add_card), label: const Text('Add a card')),
