@@ -12,7 +12,7 @@ class BrandMark extends StatelessWidget {
       width: size,
       height: size,
       child: Image.asset(
-        'assets/chargespot_logo.png',
+        'assets/chargespot_logo_trimmed.png',
         width: size,
         height: size,
         fit: BoxFit.contain,
