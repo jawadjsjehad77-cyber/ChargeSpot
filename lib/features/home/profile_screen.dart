@@ -37,7 +37,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _vehicles = AppRepository().vehicles();
     _sessions = AppRepository().sessions();
     _notifications = AppRepository().notificationPreference();
-    _paymentMethods = Supabase.instance.client.from('payment_methods').select().order('created_at', ascending: false);
+    _paymentMethods = Supabase.instance.client
+        .from('payment_methods')
+        .select()
+        .order('created_at', ascending: false);
   }
 
   String get _initials => widget.userName
@@ -275,25 +278,72 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Add demo payment method'),
-        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: brand, decoration: const InputDecoration(labelText: 'Card brand')),
-          TextField(controller: last4, keyboardType: TextInputType.number, maxLength: 4, decoration: const InputDecoration(labelText: 'Last 4 digits only')),
-          Row(children: [
-            Expanded(child: TextField(controller: month, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Expiry month'))),
-            const SizedBox(width: 12),
-            Expanded(child: TextField(controller: year, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Expiry year'))),
-          ]),
-          const SizedBox(height: 8),
-          const Text('Demo only. Do not enter a real card number. Only the last four digits are stored.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
-        ])),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: brand,
+                decoration: const InputDecoration(labelText: 'Card brand'),
+              ),
+              TextField(
+                controller: last4,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                decoration: const InputDecoration(
+                  labelText: 'Last 4 digits only',
+                ),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: month,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Expiry month',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: year,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Expiry year',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Demo only. Do not enter a real card number. Only the last four digits are stored.',
+                style: TextStyle(fontSize: 12, color: AppTheme.muted),
+              ),
+            ],
+          ),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () {
-            final monthValue = int.tryParse(month.text.trim()) ?? 0;
-            final yearValue = int.tryParse(year.text.trim()) ?? 0;
-            final valid = last4.text.trim().length == 4 && int.tryParse(last4.text.trim()) != null && monthValue >= 1 && monthValue <= 12 && yearValue >= DateTime.now().year;
-            Navigator.pop(context, valid);
-          }, child: const Text('Save demo card')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final monthValue = int.tryParse(month.text.trim()) ?? 0;
+              final yearValue = int.tryParse(year.text.trim()) ?? 0;
+              final valid =
+                  last4.text.trim().length == 4 &&
+                  int.tryParse(last4.text.trim()) != null &&
+                  monthValue >= 1 &&
+                  monthValue <= 12 &&
+                  yearValue >= DateTime.now().year;
+              Navigator.pop(context, valid);
+            },
+            child: const Text('Save demo card'),
+          ),
         ],
       ),
     );
@@ -301,11 +351,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       try {
         final db = Supabase.instance.client;
         final userId = db.auth.currentUser!.id;
-        await db.from('payment_methods').update({'is_default': false}).eq('is_default', true);
+        await db
+            .from('payment_methods')
+            .update({'is_default': false})
+            .eq('is_default', true);
         await db.from('payment_methods').insert({
           'user_id': userId,
           'provider': 'demo',
-          'provider_payment_method_id': 'demo-' + DateTime.now().microsecondsSinceEpoch.toString(),
+          'provider_payment_method_id':
+              'demo-' + DateTime.now().microsecondsSinceEpoch.toString(),
           'brand': brand.text.trim().isEmpty ? 'Card' : brand.text.trim(),
           'last4': last4.text.trim(),
           'exp_month': int.parse(month.text.trim()),
@@ -314,20 +368,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
         });
         if (mounted) setState(_reload);
       } catch (error) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save demo card: ' + error.toString())));
+        if (mounted)
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Could not save demo card: ' + error.toString()),
+            ),
+          );
       }
     }
-    last4.dispose(); brand.dispose(); month.dispose(); year.dispose();
+    last4.dispose();
+    brand.dispose();
+    month.dispose();
+    year.dispose();
   }
 
   Future<void> _deleteDemoPaymentMethod(String id) async {
     try {
-      await Supabase.instance.client.from('payment_methods').delete().eq('id', id);
+      await Supabase.instance.client
+          .from('payment_methods')
+          .delete()
+          .eq('id', id);
       if (mounted) setState(_reload);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not remove demo card: ' + error.toString())));
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not remove demo card: ' + error.toString()),
+          ),
+        );
     }
   }
+
   Future<void> _chooseNotifications(String current) async {
     final value = await showDialog<String>(
       context: context,
@@ -569,22 +640,73 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    const Text('Payment methods', style: TextStyle(color: AppTheme.navy, fontSize: 16, fontWeight: FontWeight.w800)),
-                    TextButton.icon(onPressed: _addDemoPaymentMethod, icon: const Icon(Icons.add, size: 18), label: const Text('Add demo card')),
-                  ]),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Payment methods',
+                        style: TextStyle(
+                          color: AppTheme.navy,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: _addDemoPaymentMethod,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Add demo card'),
+                      ),
+                    ],
+                  ),
                   FutureBuilder<List<Map<String, dynamic>>>(
                     future: _paymentMethods,
                     builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) return const LinearProgressIndicator();
+                      if (snapshot.connectionState == ConnectionState.waiting)
+                        return const LinearProgressIndicator();
                       final cards = snapshot.data ?? [];
-                      if (cards.isEmpty) return const InfoCard(child: Text('No saved demo cards. Add a sample card to demonstrate payments.'));
-                      return Column(children: cards.map((card) => Card(child: ListTile(
-                        leading: const Icon(Icons.credit_card, color: AppTheme.greenDark),
-                        title: Text((card['brand'] ?? 'Card').toString() + ' •••• ' + (card['last4'] ?? '0000').toString()),
-                        subtitle: Text('Expires ' + (card['exp_month'] ?? '--').toString() + '/' + (card['exp_year'] ?? '----').toString() + ' · Demo only'),
-                        trailing: IconButton(tooltip: 'Remove demo card', icon: const Icon(Icons.delete_outline, color: AppTheme.danger), onPressed: () => _deleteDemoPaymentMethod(card['id'].toString())),
-                      ))).toList());
+                      if (cards.isEmpty)
+                        return const InfoCard(
+                          child: Text(
+                            'No saved demo cards. Add a sample card to demonstrate payments.',
+                          ),
+                        );
+                      return Column(
+                        children: cards
+                            .map(
+                              (card) => Card(
+                                child: ListTile(
+                                  leading: const Icon(
+                                    Icons.credit_card,
+                                    color: AppTheme.greenDark,
+                                  ),
+                                  title: Text(
+                                    (card['brand'] ?? 'Card').toString() +
+                                        ' •••• ' +
+                                        (card['last4'] ?? '0000').toString(),
+                                  ),
+                                  subtitle: Text(
+                                    'Expires ' +
+                                        (card['exp_month'] ?? '--').toString() +
+                                        '/' +
+                                        (card['exp_year'] ?? '----')
+                                            .toString() +
+                                        ' · Demo only',
+                                  ),
+                                  trailing: IconButton(
+                                    tooltip: 'Remove demo card',
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      color: AppTheme.danger,
+                                    ),
+                                    onPressed: () => _deleteDemoPaymentMethod(
+                                      card['id'].toString(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      );
                     },
                   ),
                   const SizedBox(height: 14),
