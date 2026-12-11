@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/services/app_repository.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/widgets/app_widgets.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.userName, required this.userEmail, required this.onSignOut, required this.onNavigate});
@@ -47,7 +46,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Profile'), centerTitle: true),
-    body: RefreshIndicator(onRefresh: _refresh, child: ListView(
+    body: RefreshIndicator(onRefresh: _refresh, child: ListView(physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
       children: [
         Center(child: Column(children: [
