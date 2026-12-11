@@ -415,6 +415,8 @@ class StationDetailsScreen extends StatelessWidget {
                     ? station['connector'].toString()
                     : 'Not listed',
               ),
+              _detail('Sample price', '${(station['demoPrice'] as num? ?? 1.25).toStringAsFixed(2)} SAR/kWh'),
+              _detail('Sample status', station['demoAvailability']?.toString() ?? 'Available'),
               _detail('Source', 'OpenStreetMap'),
             ],
           ),
@@ -436,7 +438,7 @@ class StationDetailsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         const Text(
-          'Adding a station records it as a planned session in ChargeSpot. It does not activate the physical charger.',
+          'Price and availability are hypothetical sample values for demonstration only. Adding a station records it as a planned session in ChargeSpot; it does not activate the physical charger.',
           style: TextStyle(color: AppTheme.muted, fontSize: 11),
         ),
       ],
