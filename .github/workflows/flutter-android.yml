@@ -1,10 +1,6 @@
 name: Flutter Android build
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main, feature/nearest-stations-session-vehicle-delete]
   workflow_dispatch:
 
 permissions:
