@@ -37,7 +37,7 @@ alter table public.user_profiles add column if not exists is_blocked boolean not
 
 revoke insert, update on table public.user_profiles from authenticated;
 grant insert (id, full_name, email) on table public.user_profiles to authenticated;
-grant update (full_name, email) on table public.user_profiles to authenticated;
+grant update (id, full_name, email) on table public.user_profiles to authenticated;
 
 create or replace function public.admin_set_driver_blocked(target_user_id uuid, blocked boolean)
 returns void language plpgsql security definer set search_path = '' as $$
