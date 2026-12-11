@@ -8,6 +8,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../reports/reports_screen.dart';
 import 'profile_screen.dart';
+import 'vehicles_screen.dart';
+import 'cards_screen.dart';
 import 'stations_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -30,10 +32,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final pages = [
       _ExplorePage(userName: widget.userName),
       const ReportsScreen(),
+      const VehiclesScreen(),
+      const CardsScreen(),
       ProfileScreen(
         userName: widget.userName,
         userEmail: widget.userEmail,
         onSignOut: widget.onSignOut,
+        onNavigate: (index) => setState(() => _tab = index),
       ),
     ];
     return Scaffold(
@@ -56,6 +61,16 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.history_outlined),
             selectedIcon: Icon(Icons.history),
             label: 'Activity',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.directions_car_outlined),
+            selectedIcon: Icon(Icons.directions_car),
+            label: 'Vehicles',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.credit_card_outlined),
+            selectedIcon: Icon(Icons.credit_card),
+            label: 'Cards',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
