@@ -94,7 +94,7 @@ class _AuthScreenState extends State<AuthScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const BrandMark(size: 62),
+                  const BrandMark(size: 88),
                   const SizedBox(height: 15),
                   SizedBox(
                     width: 48,
