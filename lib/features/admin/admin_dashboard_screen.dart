@@ -43,6 +43,89 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => StationUsageReportScreen(charger: charger, onFlag: (status) => _setStatus(charger, status))));
     if (mounted) setState(_reload);
   }
+  Widget _stationCard(Map<String, dynamic> charger) {
+    final name = (charger['station_name'] ?? 'Charging station').toString();
+    final address = (charger['station_address'] ?? '').toString().trim();
+    final rawStatus = (charger['status'] ?? 'unknown').toString();
+    final status = rawStatus.replaceAll('_', ' ').toUpperCase();
+    final active = rawStatus.toLowerCase() == 'active';
+    final statusColor = active ? AppTheme.greenDark : AppTheme.muted;
+    final operatorName = (charger['operator_name'] ?? charger['operator'] ?? '').toString().trim();
+    final connector = (charger['connector_type'] ?? charger['connector'] ?? '').toString().trim();
+    final hasPower = charger['power_kw'] != null || charger['power'] != null;
+    final power = charger['power_kw'] ?? charger['power'];
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _openStationReport(charger),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                width: 46, height: 46,
+                decoration: BoxDecoration(color: AppTheme.lightGreen, borderRadius: BorderRadius.circular(13)),
+                child: const Icon(Icons.ev_station, color: AppTheme.greenDark, size: 25),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+                if (operatorName.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(operatorName, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+                ],
+              ])),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(color: statusColor.withOpacity(.10), borderRadius: BorderRadius.circular(20)),
+                child: Text(status, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: statusColor)),
+              ),
+            ]),
+            if (address.isNotEmpty) ...[
+              const SizedBox(height: 13),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.location_on_outlined, size: 16, color: AppTheme.muted),
+                const SizedBox(width: 6),
+                Expanded(child: Text(address, style: const TextStyle(fontSize: 12, color: AppTheme.muted))),
+              ]),
+            ],
+            if (connector.isNotEmpty || hasPower) ...[
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                if (connector.isNotEmpty) _stationInfoTag(Icons.electrical_services, connector),
+                if (hasPower) _stationInfoTag(Icons.bolt, '$power kW'),
+              ]),
+            ],
+            const SizedBox(height: 14),
+            const Divider(height: 1),
+            const SizedBox(height: 10),
+            Row(children: [
+              const Icon(Icons.analytics_outlined, size: 17, color: AppTheme.greenDark),
+              const SizedBox(width: 7),
+              const Expanded(child: Text('Usage & Revenue report', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.greenDark))),
+              const Text('View report', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+              const SizedBox(width: 4),
+              const Icon(Icons.arrow_forward_ios, size: 11, color: AppTheme.navy),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _stationInfoTag(IconData icon, String label) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+    decoration: BoxDecoration(color: AppTheme.lightGreen.withOpacity(.55), borderRadius: BorderRadius.circular(8)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 13, color: AppTheme.greenDark),
+      const SizedBox(width: 5),
+      Text(label, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppTheme.navy)),
+    ]),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Administrator dashboard'), actions: [IconButton(onPressed: widget.onSignOut, icon: const Icon(Icons.logout), tooltip: 'Sign out')]),
@@ -56,12 +139,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, childAspectRatio: 1.8, children: s.data!.entries.map((e) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${e.value}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.greenDark)), Text(e.key, style: const TextStyle(color: AppTheme.muted, fontSize: 12))])))).toList());
       }),
       const SizedBox(height: 22),
-      const Text('Charger management', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+      const Text('Station management', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+      const SizedBox(height: 4),
+      const Text('Review station information and open each station report.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+      const SizedBox(height: 12),
       FutureBuilder<List<Map<String, dynamic>>>(future: _chargers, builder: (context, s) {
         if (s.hasError) return InfoCard(child: Text('Unable to load chargers: ${s.error}'));
         if (!s.hasData) return const LinearProgressIndicator();
         if (s.data!.isEmpty) return const InfoCard(child: Text('No charger records yet.'));
-        return Column(children: s.data!.map((c) => Card(child: ListTile(onTap: () => _openStationReport(c), leading: const CircleAvatar(child: Icon(Icons.ev_station, color: AppTheme.greenDark)), title: Text(c['station_name'] ?? 'Charger'), subtitle: Text('${c['station_address'] ?? ''} • ${c['status']}'), trailing: const Icon(Icons.chevron_right)))).toList());
+        return Column(children: s.data!.map((c) => _stationCard(c)).toList());
       }),
       const SizedBox(height: 22),
       const Text('Driver accounts', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppTheme.navy)),
