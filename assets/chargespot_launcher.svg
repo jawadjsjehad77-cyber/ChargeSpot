@@ -9,7 +9,7 @@
       <stop offset="1" stop-color="#43C99A"/>
     </linearGradient>
   </defs>
-  <rect width="1024" height="1024" rx="230" fill="url(#tile)"/>
+  <rect width="1024" height="1024" fill="url(#tile)"/>
   <rect x="260" y="170" width="504" height="684" rx="112" fill="#F7FBF8"/>
   <rect x="330" y="250" width="364" height="450" rx="72" fill="#064A43"/>
   <path d="M574 298 408 510h124l-42 178 188-238H552l22-152z" fill="url(#bolt)"/>
