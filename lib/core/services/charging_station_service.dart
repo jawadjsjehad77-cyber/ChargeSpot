@@ -155,8 +155,16 @@ class ChargingStationService {
             tags['charging_station:output'] ??
             'Power not listed',
         'connector': tags.keys
-            .where((k) => k.startsWith('socket:') && k != 'socket:output')
-            .map((k) => k.replaceFirst('socket:', ''))
+            .where((key) =>
+                (key.startsWith('socket:') &&
+                    key != 'socket:output' &&
+                    !key.endsWith(':output')) ||
+                key.startsWith('connector:') ||
+                key.startsWith('charging_station:connector:'))
+            .map((key) => key
+                .replaceFirst('charging_station:connector:', '')
+                .replaceFirst('connector:', '')
+                .replaceFirst('socket:', ''))
             .join(', '),
         'latitude': lat.toDouble(),
         'longitude': lon.toDouble(),
