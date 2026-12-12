@@ -10,11 +10,8 @@
     </linearGradient>
   </defs>
   <rect width="1024" height="1024" rx="230" fill="url(#tile)"/>
-  <path d="M512 156c-150 0-272 122-272 272v370c0 30 24 54 54 54h436c30 0 54-24 54-54V428c0-150-122-272-272-272z" fill="#F7FBF8"/>
-  <rect x="358" y="322" width="308" height="244" rx="58" fill="#064A43"/>
-  <path d="M548 352 414 512h102l-38 160 142-180H518l30-140z" fill="url(#bolt)"/>
-  <path d="M710 472v178c0 48 34 84 78 84s78-36 78-84V512" fill="none" stroke="#F7FBF8" stroke-width="34" stroke-linecap="round"/>
-  <path d="M784 392v94m66-94v94m-98 0h130v46c0 42-28 72-65 72s-65-30-65-72z" fill="#F7FBF8" stroke="#F7FBF8" stroke-width="12" stroke-linejoin="round"/>
-  <path d="M220 824c116-62 244-92 382-92h150" fill="none" stroke="#F7FBF8" stroke-width="28" stroke-linecap="round"/>
-  <path d="M260 884c94-42 188-62 284-62" fill="none" stroke="#8BE8BD" stroke-width="18" stroke-linecap="round"/>
+  <rect x="260" y="170" width="504" height="684" rx="112" fill="#F7FBF8"/>
+  <rect x="330" y="250" width="364" height="450" rx="72" fill="#064A43"/>
+  <path d="M574 298 408 510h124l-42 178 188-238H552l22-152z" fill="url(#bolt)"/>
+  <rect x="420" y="756" width="184" height="34" rx="17" fill="#B7F7D5"/>
 </svg>
