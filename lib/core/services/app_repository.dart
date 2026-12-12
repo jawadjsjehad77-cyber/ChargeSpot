@@ -180,7 +180,7 @@ class AppRepository {
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
-  Future<void> addDemoPaymentMethod({
+  Future<void> addPaymentMethod({
     required String brand,
     required String cardholderName,
     required String last4,
@@ -189,8 +189,8 @@ class AppRepository {
   }) async {
     await _db.from('payment_methods').insert({
       'user_id': _uid,
-      'provider': 'demo',
-      'provider_payment_method_id': 'demo-${DateTime.now().microsecondsSinceEpoch}',
+      'provider': 'manual',
+      'provider_payment_method_id': 'manual-${DateTime.now().microsecondsSinceEpoch}',
       'brand': brand,
       'cardholder_name': cardholderName,
       'last4': last4,
