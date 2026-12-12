@@ -10,7 +10,7 @@ RENDERED = ROOT / "assets" / "chargespot_launcher_rendered.png"
 TRIMMED = ROOT / "assets" / "chargespot_logo_trimmed.png"
 
 
-def make_icon(source: Image.Image, size: int, scale: float = 0.76) -> Image.Image:
+def make_icon(source: Image.Image, size: int, scale: float = 0.98) -> Image.Image:
     image = source.convert("RGBA")
     image.thumbnail((int(size * scale), int(size * scale)), Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -32,6 +32,6 @@ web_icons = ROOT / "web" / "icons"
 for name, size in (("Icon-192.png", 192), ("Icon-512.png", 512),
                    ("Icon-maskable-192.png", 192), ("Icon-maskable-512.png", 512)):
     web_icons.mkdir(parents=True, exist_ok=True)
-    make_icon(original, size, scale=0.68 if "maskable" in name else 0.76).save(web_icons / name)
+    make_icon(original, size, scale=0.92 if "maskable" in name else 0.98).save(web_icons / name)
 
 print("Prepared original vector ChargeSpot launcher icons.")

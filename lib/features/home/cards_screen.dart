@@ -31,18 +31,6 @@ class _CardsScreenState extends State<CardsScreen> {
   void initState() { super.initState(); _reload(); }
   void _reload() => _cards = AppRepository().paymentMethods();
 
-  bool _luhn(String digits) {
-    var sum = 0;
-    var alternate = false;
-    for (var i = digits.length - 1; i >= 0; i--) {
-      var n = int.parse(digits[i]);
-      if (alternate) { n *= 2; if (n > 9) n -= 9; }
-      sum += n;
-      alternate = !alternate;
-    }
-    return sum % 10 == 0;
-  }
-
   Future<void> _addCard() async {
     final number = TextEditingController();
     final holder = TextEditingController();
@@ -73,7 +61,7 @@ class _CardsScreenState extends State<CardsScreen> {
                 decoration: const InputDecoration(labelText: 'Card number', counterText: ''),
                 validator: (v) {
                   final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
-                  return digits.length != 16 || !_luhn(digits) ? 'Enter exactly 16 valid digits' : null;
+                  return digits.length == 16 ? null : 'Enter exactly 16 digits';
                 },
               ),
               const SizedBox(height: 10),
