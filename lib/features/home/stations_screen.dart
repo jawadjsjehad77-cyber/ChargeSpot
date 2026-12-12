@@ -15,22 +15,24 @@ String _suggestConnector(Map<String, dynamic> station, int index) {
 
 bool _matchesConnectorFilter(String? rawConnector, String filter) {
   if (filter == 'All') return true;
-  final value = (rawConnector ?? '').toLowerCase().replaceAll(
-    RegExp(r'[\s_\-./]'),
-    '',
-  );
-  if (value.isEmpty) return false;
+  final value = (rawConnector ?? '').toLowerCase();
+  final compact = value.replaceAll(RegExp(r'[\\s_\\-./:]'), '');
+  if (compact.isEmpty) return false;
   switch (filter) {
     case 'CCS2':
-      return value.contains('ccs');
+      // OSM often labels CCS Combo 2 as type2_combo.
+      return compact.contains('ccs') ||
+          compact.contains('type2combo') ||
+          compact.contains('combo2') ||
+          compact.contains('ccscombo');
     case 'Type 2':
-      return value.contains('type2') || value.contains('mennekes');
+      return compact.contains('type2') || compact.contains('mennekes');
     case 'CHAdeMO':
-      return value.contains('chademo');
+      return compact.contains('chademo');
     case 'Tesla / NACS':
-      return value.contains('tesla') || value.contains('nacs');
+      return compact.contains('tesla') || compact.contains('nacs');
     default:
-      return value.contains(filter.toLowerCase().replaceAll(' ', ''));
+      return compact.contains(filter.toLowerCase().replaceAll(' ', ''));
   }
 }
 
