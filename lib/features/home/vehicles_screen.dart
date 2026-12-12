@@ -16,6 +16,12 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   void initState() { super.initState(); _reload(); }
   void _reload() => _vehicles = AppRepository().vehicles();
 
+  String _vehicleName(Map<String, dynamic> car) {
+    final make = car['make']?.toString().trim() ?? '';
+    final model = car['model']?.toString().trim() ?? '';
+    return make.isEmpty ? model : '$make $model';
+  }
+
   Future<void> _assignVehicle() async {
     final model = TextEditingController();
     final year = TextEditingController();
@@ -135,7 +141,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   Future<void> _delete(Map<String, dynamic> car) async {
     final yes = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
       title: const Text('Remove vehicle?'),
-      content: Text('Remove ${(car['make']?.toString().trim().isNotEmpty ?? false) ? '${car['make']} ' : ''}${car['model']} from your account?'),
+      content: Text('Remove ${_vehicleName(car)} from your account?'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
