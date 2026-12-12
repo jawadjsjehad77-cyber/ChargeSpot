@@ -163,8 +163,30 @@ class _ExplorePageState extends State<_ExplorePage> {
   }
 
   Future<void> _addStationSession(Map<String, dynamic> station) async {
+    final now = DateTime.now();
+    final startTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(now.add(const Duration(minutes: 15))),
+      helpText: 'Choose charging start time',
+    );
+    if (startTime == null || !mounted) return;
+    final endTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: (startTime.hour + 1) % 24, minute: startTime.minute),
+      helpText: 'Choose charging end time',
+    );
+    if (endTime == null || !mounted) return;
+    final start = DateTime(now.year, now.month, now.day, startTime.hour, startTime.minute);
+    var end = DateTime(now.year, now.month, now.day, endTime.hour, endTime.minute);
+    if (!end.isAfter(start)) end = end.add(const Duration(days: 1));
+    if (end.difference(start) > const Duration(hours: 12)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Choose a charging window of 12 hours or less.')),
+      );
+      return;
+    }
     try {
-      await AppRepository().addSession(station);
+      await AppRepository().addSession(station, startTime: start, endTime: end);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -174,9 +196,9 @@ class _ExplorePageState extends State<_ExplorePage> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not save session: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save session: $e')),
+        );
       }
     }
   }
