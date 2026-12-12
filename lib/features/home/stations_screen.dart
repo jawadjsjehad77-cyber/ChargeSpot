@@ -140,8 +140,8 @@ class _StationsScreenState extends State<StationsScreen> {
           final station = entry.value;
           return <String, dynamic>{...station, 'suggestedConnector': _suggestConnector(station, entry.key)};
         }).where((s) {
-          final matchesQuery = ['name', 'address', 'city', 'operator', 'connector'].any((k) => (s[k] ?? '').toString().toLowerCase().contains(query));
-          final connector = (s['connector'] ?? '').toString().toLowerCase();
+          final matchesQuery = ['name', 'address', 'city', 'operator', 'connector', 'suggestedConnector'].any((k) => (s[k] ?? '').toString().toLowerCase().contains(query));
+          final connector = (s['connector'] ?? s['suggestedConnector'] ?? '').toString().toLowerCase();
           final matchesConnector = _connectorFilter == 'All' || connector.contains(_connectorFilter.toLowerCase());
           final distance = (s['distanceMeters'] as num?) ?? 999999;
           final matchesDistance = _distanceFilter == 'Any' || distance <= (_distanceFilter == '10 km' ? 10000 : 20000);
