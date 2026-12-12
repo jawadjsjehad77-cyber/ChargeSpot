@@ -18,9 +18,7 @@ class _StationsScreenState extends State<StationsScreen> {
   late Future<List<Map<String, dynamic>>> _stations;
   bool _adding = false;
   String _connectorFilter = 'All';
-  String _priceFilter = 'Any';
   String _distanceFilter = 'Any';
-  String _statusFilter = 'Any';
 
   @override
   void initState() {
@@ -32,6 +30,13 @@ class _StationsScreenState extends State<StationsScreen> {
   void dispose() {
     _search.dispose();
     super.dispose();
+  }
+
+  String _suggestConnector(Map<String, dynamic> station, int index) {
+    final name = '${station['name'] ?? ''} ${station['operator'] ?? ''}'.toLowerCase();
+    if (name.contains('tesla') || name.contains('electromin') || name.contains('eviq')) return 'CCS2';
+    const typicalTypes = ['CCS2', 'Type 2 (AC)', 'CCS2 / Type 2'];
+    return typicalTypes[(name.hashCode.abs() + index) % typicalTypes.length];
   }
 
   void _refresh() => setState(() => _stations = _service.nearbyStations());
@@ -87,10 +92,8 @@ class _StationsScreenState extends State<StationsScreen> {
           icon: const Icon(Icons.filter_list),
           onSelected: (value) => setState(() {
             if (value.startsWith('Connector:')) _connectorFilter = value.substring(10);
-            if (value.startsWith('Price:')) _priceFilter = value.substring(6);
             if (value.startsWith('Distance:')) _distanceFilter = value.substring(9);
-            if (value.startsWith('Status:')) _statusFilter = value.substring(7);
-            if (value == 'Reset filters') { _connectorFilter = 'All'; _priceFilter = 'Any'; _distanceFilter = 'Any'; _statusFilter = 'Any'; }
+            if (value == 'Reset filters') { _connectorFilter = 'All'; _distanceFilter = 'Any'; }
           }),
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'Connector:All', child: Text('Connector: All')),
@@ -98,17 +101,9 @@ class _StationsScreenState extends State<StationsScreen> {
             PopupMenuItem(value: 'Connector:Type 2', child: Text('Connector: Type 2')),
             PopupMenuItem(value: 'Connector:CHAdeMO', child: Text('Connector: CHAdeMO')),
             PopupMenuDivider(),
-            PopupMenuItem(value: 'Price:Any', child: Text('Price: Any')),
-            PopupMenuItem(value: 'Price:≤ 1.50 SAR', child: Text('Price: ≤ 1.50 SAR/kWh')),
-            PopupMenuItem(value: 'Price:≤ 2.00 SAR', child: Text('Price: ≤ 2.00 SAR/kWh')),
-            PopupMenuDivider(),
             PopupMenuItem(value: 'Distance:Any', child: Text('Distance: Any')),
             PopupMenuItem(value: 'Distance:10 km', child: Text('Distance: within 10 km')),
             PopupMenuItem(value: 'Distance:20 km', child: Text('Distance: within 20 km')),
-            PopupMenuDivider(),
-            PopupMenuItem(value: 'Status:Any', child: Text('Status: Any')),
-            PopupMenuItem(value: 'Status:Available', child: Text('Status: Available')),
-            PopupMenuItem(value: 'Status:Busy', child: Text('Status: Busy')),
             PopupMenuDivider(),
             PopupMenuItem(value: 'Reset filters', child: Text('Reset filters')),
           ],
@@ -143,17 +138,14 @@ class _StationsScreenState extends State<StationsScreen> {
         final query = _search.text.trim().toLowerCase();
         final results = all.asMap().entries.map((entry) {
           final station = entry.value;
-          return <String, dynamic>{...station, 'demoPrice': 1.25 + (entry.key % 5) * 0.2, 'demoAvailability': entry.key.isEven ? 'Available' : 'Busy'};
+          return <String, dynamic>{...station, 'suggestedConnector': _suggestConnector(station, entry.key)};
         }).where((s) {
           final matchesQuery = ['name', 'address', 'city', 'operator', 'connector'].any((k) => (s[k] ?? '').toString().toLowerCase().contains(query));
           final connector = (s['connector'] ?? '').toString().toLowerCase();
           final matchesConnector = _connectorFilter == 'All' || connector.contains(_connectorFilter.toLowerCase());
-          final price = s['demoPrice'] as num;
-          final matchesPrice = _priceFilter == 'Any' || (_priceFilter == '≤ 1.50 SAR' ? price <= 1.5 : price <= 2.0);
           final distance = (s['distanceMeters'] as num?) ?? 999999;
           final matchesDistance = _distanceFilter == 'Any' || distance <= (_distanceFilter == '10 km' ? 10000 : 20000);
-          final matchesStatus = _statusFilter == 'Any' || s['demoAvailability'] == _statusFilter;
-          return matchesQuery && matchesConnector && matchesPrice && matchesDistance && matchesStatus;
+          return matchesQuery && matchesConnector && matchesDistance;
         }).toList();
         return Column(
           children: [
@@ -293,8 +285,6 @@ class _StationsScreenState extends State<StationsScreen> {
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
-                                        const SizedBox(height: 3),
-                                        Text('Sample: ${(station['demoPrice'] as num? ?? 1.25).toStringAsFixed(2)} SAR/kWh · ${station['demoAvailability'] ?? 'Available'}', style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
                                       ],
                                     ),
                                   ),
@@ -412,13 +402,13 @@ class StationDetailsScreen extends StatelessWidget {
               _detail('Operator', station['operator'].toString()),
               _detail('Power', station['powerLabel'].toString()),
               _detail(
-                'Connector',
+                (station['connector']?.toString().isNotEmpty ?? false)
+                    ? 'Connector listed'
+                    : 'Typical connector (unverified)',
                 (station['connector']?.toString().isNotEmpty ?? false)
                     ? station['connector'].toString()
-                    : 'Not listed',
+                    : station['suggestedConnector']?.toString() ?? _suggestConnector(station, 0),
               ),
-              _detail('Sample price', '${(station['demoPrice'] as num? ?? 1.25).toStringAsFixed(2)} SAR/kWh'),
-              _detail('Sample status', station['demoAvailability']?.toString() ?? 'Available'),
               _detail('Source', 'OpenStreetMap'),
             ],
           ),
@@ -440,7 +430,7 @@ class StationDetailsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         const Text(
-          'Price and availability are hypothetical sample values for demonstration only. Adding a station records it as a planned session in ChargeSpot; it does not activate the physical charger.',
+          'Connector suggestions are typical connector types and have not been confirmed by the station operator. Check the connector at the location before travelling. Adding a station records it as a planned session in ChargeSpot; it does not activate the physical charger.',
           style: TextStyle(color: AppTheme.muted, fontSize: 11),
         ),
       ],
