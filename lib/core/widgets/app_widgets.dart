@@ -30,7 +30,7 @@ class BrandLogo extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const BrandMark(size: 31),
+      const BrandMark(size: 36),
       const SizedBox(width: 8),
       Text(
         'ChargeSpot',

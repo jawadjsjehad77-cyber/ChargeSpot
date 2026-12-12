@@ -13,6 +13,27 @@ String _suggestConnector(Map<String, dynamic> station, int index) {
   return typicalTypes[(name.length + index) % typicalTypes.length];
 }
 
+bool _matchesConnectorFilter(String? rawConnector, String filter) {
+  if (filter == 'All') return true;
+  final value = (rawConnector ?? '').toLowerCase().replaceAll(
+    RegExp(r'[\s_\-./]'),
+    '',
+  );
+  if (value.isEmpty) return false;
+  switch (filter) {
+    case 'CCS2':
+      return value.contains('ccs');
+    case 'Type 2':
+      return value.contains('type2') || value.contains('mennekes');
+    case 'CHAdeMO':
+      return value.contains('chademo');
+    case 'Tesla / NACS':
+      return value.contains('tesla') || value.contains('nacs');
+    default:
+      return value.contains(filter.toLowerCase().replaceAll(' ', ''));
+  }
+}
+
 class StationsScreen extends StatefulWidget {
   const StationsScreen({super.key});
   @override
@@ -97,9 +118,10 @@ class _StationsScreenState extends State<StationsScreen> {
           }),
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'Connector:All', child: Text('Connector: All')),
-            PopupMenuItem(value: 'Connector:CCS', child: Text('Connector: CCS')),
+            PopupMenuItem(value: 'Connector:CCS2', child: Text('Connector: CCS2')),
             PopupMenuItem(value: 'Connector:Type 2', child: Text('Connector: Type 2')),
             PopupMenuItem(value: 'Connector:CHAdeMO', child: Text('Connector: CHAdeMO')),
+            PopupMenuItem(value: 'Connector:Tesla / NACS', child: Text('Connector: Tesla / NACS')),
             PopupMenuDivider(),
             PopupMenuItem(value: 'Distance:Any', child: Text('Distance: Any')),
             PopupMenuItem(value: 'Distance:10 km', child: Text('Distance: within 10 km')),
@@ -140,9 +162,9 @@ class _StationsScreenState extends State<StationsScreen> {
           final station = entry.value;
           return <String, dynamic>{...station, 'suggestedConnector': _suggestConnector(station, entry.key)};
         }).where((s) {
-          final matchesQuery = ['name', 'address', 'city', 'operator', 'connector', 'suggestedConnector'].any((k) => (s[k] ?? '').toString().toLowerCase().contains(query));
-          final connector = ((s['connector']?.toString().isNotEmpty ?? false) ? s['connector'] : s['suggestedConnector'] ?? '').toString().toLowerCase();
-          final matchesConnector = _connectorFilter == 'All' || connector.contains(_connectorFilter.toLowerCase());
+          final matchesQuery = ['name', 'address', 'city', 'operator', 'connector'].any((k) => (s[k] ?? '').toString().toLowerCase().contains(query));
+          final connector = s['connector']?.toString();
+          final matchesConnector = _matchesConnectorFilter(connector, _connectorFilter);
           final distance = (s['distanceMeters'] as num?) ?? 999999;
           final matchesDistance = _distanceFilter == 'Any' || distance <= (_distanceFilter == '10 km' ? 10000 : 20000);
           return matchesQuery && matchesConnector && matchesDistance;
