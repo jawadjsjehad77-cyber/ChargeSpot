@@ -177,7 +177,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             const SizedBox(height: 14),
             ...cars.map((car) => Card(child: ListTile(
               leading: const Icon(Icons.electric_car, color: AppTheme.greenDark, size: 30),
-              title: Text('${(car['make']?.toString().trim().isNotEmpty ?? false) ? '${car['make']} ' : ''}${car['model']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text(_vehicleName(car), style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text([car['year'], car['plate'], car['connector_type']].where((v) => v != null && v.toString().isNotEmpty).join(' · ')),
               trailing: IconButton(icon: const Icon(Icons.delete_outline, color: AppTheme.danger), onPressed: () => _delete(car)),
             ))),
