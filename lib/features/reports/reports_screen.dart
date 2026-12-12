@@ -54,7 +54,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete selected sessions?'),
         content: Text(
-          'This will permanently delete $count selected session${count == 1 ? '' : 's'}.',
+          'The selected sessions will be removed from Activity. Completed sessions will remain available in Session history.',
         ),
         actions: [
           TextButton(
@@ -82,7 +82,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '$deletedCount active session${deletedCount == 1 ? '' : 's'} deleted. Completed sessions were kept in history.',
+            '$deletedCount session${deletedCount == 1 ? '' : 's'} removed from Activity. Completed sessions remain in history.',
           ),
         ),
       );
@@ -106,14 +106,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _openHistory(List<Map<String, dynamic>> sessions) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => _SessionHistoryScreen(
-          sessions: sessions.where((s) => s['status'] == 'completed').toList(),
+    try {
+      final completed = await AppRepository().completedSessions();
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => _SessionHistoryScreen(sessions: completed),
         ),
-      ),
-    );
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not load completed history: $error')),
+      );
+    }
   }
 
   Future<void> _addSession() async {
