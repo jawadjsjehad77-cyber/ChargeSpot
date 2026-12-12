@@ -192,7 +192,7 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
                     padding: const EdgeInsets.all(13),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Expanded(child: Text('${_date(entry.key)}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppTheme.navy))),
+                        Expanded(child: Text(_date(entry.key), style: const TextStyle(fontWeight: FontWeight.w800, color: AppTheme.navy))),
                         Text('${items.length} records', style: const TextStyle(color: AppTheme.greenDark, fontWeight: FontWeight.w700, fontSize: 11)),
                       ]),
                       if (items.isEmpty) const Padding(
