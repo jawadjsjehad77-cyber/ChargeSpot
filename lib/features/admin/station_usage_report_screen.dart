@@ -84,12 +84,12 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
     final name = (widget.charger['station_name'] ?? widget.charger['name'] ?? 'Charging station').toString();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Station weekly report'),
+        title: const Text('Weekly report'),
         actions: [
           TextButton.icon(
             onPressed: _chooseWeek,
             icon: const Icon(Icons.calendar_month, size: 17),
-            label: Text('Week of ${_date(_weekStart)}'),
+            label: Text('Week ${_date(_weekStart)}'),
           ),
           if (widget.charger['isDirectoryOnly'] != true)
             PopupMenuButton<String>(
