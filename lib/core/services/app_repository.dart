@@ -175,12 +175,14 @@ class AppRepository {
 
   Future<List<Map<String, dynamic>>> paymentMethods() async {
     final rows = await _db.from('payment_methods').select()
+        .eq('user_id', _uid)
         .order('created_at', ascending: false);
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
   Future<void> addDemoPaymentMethod({
     required String brand,
+    required String cardholderName,
     required String last4,
     required int month,
     required int year,
@@ -190,6 +192,7 @@ class AppRepository {
       'provider': 'demo',
       'provider_payment_method_id': 'demo-${DateTime.now().microsecondsSinceEpoch}',
       'brand': brand,
+      'cardholder_name': cardholderName,
       'last4': last4,
       'exp_month': month,
       'exp_year': year,
