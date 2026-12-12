@@ -16,7 +16,7 @@ String _suggestConnector(Map<String, dynamic> station, int index) {
 bool _matchesConnectorFilter(String? rawConnector, String filter) {
   if (filter == 'All') return true;
   final value = (rawConnector ?? '').toLowerCase();
-  final compact = value.replaceAll(RegExp(r'[\\s_\\-./:]'), '');
+  final compact = value.replaceAll(RegExp(r'[\s_\-./:]'), '');
   if (compact.isEmpty) return false;
   switch (filter) {
     case 'CCS2':
