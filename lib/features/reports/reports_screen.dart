@@ -48,7 +48,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Future<void> _deleteSelectedSessions() async {
     if (_selectedSessionIds.isEmpty) return;
-    final count = _selectedSessionIds.length;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
