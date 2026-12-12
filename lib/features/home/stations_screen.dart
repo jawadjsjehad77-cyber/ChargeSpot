@@ -16,7 +16,7 @@ String _suggestConnector(Map<String, dynamic> station, int index) {
 bool _matchesConnectorFilter(String? rawConnector, String filter) {
   if (filter == 'All') return true;
   final value = (rawConnector ?? '').toLowerCase().replaceAll(
-    RegExp(r'[\\s_\\-./]'),
+    RegExp(r'[\s_\-./]'),
     '',
   );
   if (value.isEmpty) return false;
