@@ -86,6 +86,11 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
       appBar: AppBar(
         title: const Text('Station weekly report'),
         actions: [
+          TextButton.icon(
+            onPressed: _chooseWeek,
+            icon: const Icon(Icons.calendar_month, size: 17),
+            label: Text('Week of ${_date(_weekStart)}'),
+          ),
           if (widget.charger['isDirectoryOnly'] != true)
             PopupMenuButton<String>(
               tooltip: 'Station actions',
@@ -152,7 +157,7 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
                         const Text('Selected week', style: TextStyle(fontSize: 11, color: AppTheme.muted)),
                         Text('${_date(_weekStart)} – ${_date(weekEnd)}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppTheme.navy)),
                       ])),
-                      OutlinedButton.icon(onPressed: _chooseWeek, icon: const Icon(Icons.edit_calendar, size: 17), label: const Text('Change')),
+                      const Icon(Icons.edit_calendar, color: AppTheme.greenDark),
                     ],
                   ),
                 ),
