@@ -123,7 +123,14 @@ class _CardsScreenState extends State<CardsScreen> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, formKey.currentState?.validate() ?? false), child: const Text('Save demo card')),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(ctx, true);
+              }
+            },
+            child: const Text('Save demo card'),
+          ),
         ],
       ),
     );
