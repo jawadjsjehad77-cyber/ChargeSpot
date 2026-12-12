@@ -26,31 +26,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     _users = AppRepository().adminDrivers();
   }
   Future<List<Map<String, dynamic>>> _loadAllStations() async {
-    final rows = await _db.from('chargers').select().order('station_name');
-    final stations = rows.map((e) => Map<String, dynamic>.from(e)).toList();
-    final known = stations.map((e) => (e['station_name'] ?? '').toString().trim().toLowerCase()).toSet();
-    try {
-      final mapped = await ChargingStationService().saudiStations();
-      for (final item in mapped) {
-        final name = (item['name'] ?? 'EV charging station').toString();
-        if (!known.add(name.trim().toLowerCase())) continue;
-        stations.add({
-          'id': item['id'],
-          'station_name': name,
-          'station_address': item['address'],
-          'operator_name': item['operator'],
-          'connector_type': item['connector'],
-          'power_kw': null,
-          'status': 'directory_listing',
-          'isDirectoryOnly': true,
-          'latitude': item['latitude'],
-          'longitude': item['longitude'],
-        });
-      }
-    } catch (_) {
-      // Keep registered stations visible if GPS or the public directory is unavailable.
-    }
-    return stations;
+    // Match the nearby-station directory used by the driver's Search screen.
+    final nearby = await ChargingStationService().nearbyStations();
+    return nearby.map((item) => <String, dynamic>{
+      'id': item['id'],
+      'station_name': item['name'],
+      'station_address': item['address'],
+      'operator_name': item['operator'],
+      'connector_type': item['connector'],
+      'power_kw': item['powerLabel'],
+      'status': 'directory_listing',
+      'isDirectoryOnly': true,
+      'latitude': item['latitude'],
+      'longitude': item['longitude'],
+      'distanceMeters': item['distanceMeters'],
+    }).toList();
   }
 
   Future<Map<String, int>> _loadStats() async {
@@ -262,7 +252,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       const SizedBox(height: 22),
       const Text('Station management', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.navy)),
       const SizedBox(height: 4),
-      const Text('Browse all registered chargers and mapped charging stations across Saudi Arabia. Only live records are included in the overview statistics.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+      const Text('Stations shown here match the nearby stations available in the Search screen.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
       const SizedBox(height: 12),
       FutureBuilder<List<Map<String, dynamic>>>(future: _chargers, builder: (context, s) {
         if (s.hasError) return InfoCard(child: Text('Unable to load chargers: ${s.error}'));
