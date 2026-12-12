@@ -182,6 +182,71 @@ class ChargingStationService {
     return stations;
   }
 
+
+  /// Loads the complete Saudi Arabia charging-station directory rather than
+  /// limiting the administrator dashboard to stations near the device GPS.
+  Future<List<Map<String, dynamic>>> saudiStations() async {
+    const query =
+        '[out:json][timeout:30];nwr["amenity"="charging_station"](16.0,34.0,32.2,56.0);out center tags;';
+    Object? lastFailure;
+    for (final endpoint in _endpoints) {
+      try {
+        final response = await http
+            .post(
+              Uri.parse(endpoint),
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json',
+                'User-Agent': _userAgent,
+              },
+              body: {'data': query},
+            )
+            .timeout(const Duration(seconds: 35));
+        if (response.statusCode != 200) {
+          lastFailure = 'HTTP ${response.statusCode} from the station directory';
+          continue;
+        }
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        final elements = decoded['elements'] as List<dynamic>? ?? [];
+        final stations = <Map<String, dynamic>>[];
+        for (final raw in elements) {
+          final item = Map<String, dynamic>.from(raw as Map);
+          final tags = Map<String, dynamic>.from((item['tags'] as Map?) ?? {});
+          final center = item['center'] as Map?;
+          final lat = (item['lat'] ?? center?['lat']) as num?;
+          final lon = (item['lon'] ?? center?['lon']) as num?;
+          if (lat == null || lon == null) continue;
+          stations.add({
+            'id': 'osm-${item['type']}-${item['id']}',
+            'name': tags['name'] ?? tags['operator'] ?? 'EV charging station',
+            'address': [
+              tags['addr:street'],
+              tags['addr:housenumber'],
+              tags['addr:city'],
+            ].where((v) => v != null && v.toString().isNotEmpty).join(', '),
+            'city': tags['addr:city'] ?? '',
+            'operator': tags['operator'] ?? 'Not specified',
+            'powerLabel': tags['socket:output'] ??
+                tags['charging_station:output'] ?? 'Power not listed',
+            'connector': tags.keys
+                .where((key) => key.startsWith('socket:') && key != 'socket:output')
+                .map((key) => key.replaceFirst('socket:', ''))
+                .join(', '),
+            'latitude': lat.toDouble(),
+            'longitude': lon.toDouble(),
+            'source': 'OpenStreetMap',
+            'sourceUrl': 'https://www.openstreetmap.org/${item['type']}/${item['id']}',
+            'operatorUrl': '',
+          });
+        }
+        return stations;
+      } catch (error) {
+        lastFailure = error;
+      }
+    }
+    throw Exception('The Saudi charging-station directory is temporarily unavailable. ${lastFailure ?? 'Try again.'}');
+  }
+
   Future<String> locationName(Position position) async {
     try {
       final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {

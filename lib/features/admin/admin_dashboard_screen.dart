@@ -30,7 +30,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final stations = rows.map((e) => Map<String, dynamic>.from(e)).toList();
     final known = stations.map((e) => (e['station_name'] ?? '').toString().trim().toLowerCase()).toSet();
     try {
-      final mapped = await ChargingStationService().nearbyStations(radiusMeters: 100000);
+      final mapped = await ChargingStationService().saudiStations();
       for (final item in mapped) {
         final name = (item['name'] ?? 'EV charging station').toString();
         if (!known.add(name.trim().toLowerCase())) continue;
@@ -103,10 +103,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     final row = records[index];
                     final name = row['station_name'] ?? row['full_name'] ?? 'Record';
                     final detail = row['status'] ?? row['email'] ?? row['station_address'] ?? '';
+                    final isBlockedDriver = title == 'Blocked drivers';
+                    final stationName = (row['station_name'] ?? row['name'] ?? '').toString().trim();
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(name.toString()),
+                      title: Text(name.toString(), style: const TextStyle(fontWeight: FontWeight.w700, color: AppTheme.navy)),
                       subtitle: Text(detail.toString()),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      onTap: isBlockedDriver
+                          ? () {
+                              Navigator.pop(ctx);
+                              _openDriver(row);
+                            }
+                          : stationName.isNotEmpty
+                              ? () {
+                                  Navigator.pop(ctx);
+                                  _openStationByName(stationName);
+                                }
+                              : null,
                     );
                   },
                 ),
@@ -126,6 +140,27 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Future<void> _openStationReport(Map<String, dynamic> charger) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => StationUsageReportScreen(charger: charger, onFlag: (status) => _setStatus(charger, status))));
     if (mounted) setState(_reload);
+  }
+
+  Future<void> _openStationByName(String stationName) async {
+    final stations = await _chargers;
+    final normalized = stationName.trim().toLowerCase();
+    Map<String, dynamic>? station;
+    for (final candidate in stations) {
+      final name = (candidate['station_name'] ?? candidate['name'] ?? '').toString().trim().toLowerCase();
+      if (name == normalized) {
+        station = candidate;
+        break;
+      }
+    }
+    station ??= {
+      'station_name': stationName,
+      'station_address': '',
+      'status': 'directory_listing',
+      'isDirectoryOnly': true,
+    };
+    if (!mounted) return;
+    await _openStationReport(station);
   }
   Widget _stationCard(Map<String, dynamic> charger) {
     final name = (charger['station_name'] ?? charger['name'] ?? 'Charging station').toString();
@@ -227,7 +262,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       const SizedBox(height: 22),
       const Text('Station management', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.navy)),
       const SizedBox(height: 4),
-      const Text('Browse registered chargers and mapped stations within 100 km of the administrator’s GPS location. Only live records are included in the overview statistics.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+      const Text('Browse all registered chargers and mapped charging stations across Saudi Arabia. Only live records are included in the overview statistics.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
       const SizedBox(height: 12),
       FutureBuilder<List<Map<String, dynamic>>>(future: _chargers, builder: (context, s) {
         if (s.hasError) return InfoCard(child: Text('Unable to load chargers: ${s.error}'));
