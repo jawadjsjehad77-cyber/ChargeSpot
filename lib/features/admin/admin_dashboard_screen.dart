@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/services/app_repository.dart';
+import '../../core/services/charging_station_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import 'station_usage_report_screen.dart';
@@ -21,15 +22,98 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   void initState() { super.initState(); _reload(); }
   void _reload() {
     _stats = _loadStats();
-    _chargers = _db.from('chargers').select().order('created_at', ascending: false);
+    _chargers = _loadAllStations();
     _users = AppRepository().adminDrivers();
   }
+  Future<List<Map<String, dynamic>>> _loadAllStations() async {
+    final rows = await _db.from('chargers').select().order('station_name');
+    final stations = rows.map((e) => Map<String, dynamic>.from(e)).toList();
+    final known = stations.map((e) => (e['station_name'] ?? '').toString().trim().toLowerCase()).toSet();
+    try {
+      final mapped = await ChargingStationService().nearbyStations(radiusMeters: 100000);
+      for (final item in mapped) {
+        final name = (item['name'] ?? 'EV charging station').toString();
+        if (!known.add(name.trim().toLowerCase())) continue;
+        stations.add({
+          'id': item['id'],
+          'station_name': name,
+          'station_address': item['address'],
+          'operator_name': item['operator'],
+          'connector_type': item['connector'],
+          'power_kw': null,
+          'status': 'directory_listing',
+          'isDirectoryOnly': true,
+          'latitude': item['latitude'],
+          'longitude': item['longitude'],
+        });
+      }
+    } catch (_) {
+      // Keep registered stations visible if GPS or the public directory is unavailable.
+    }
+    return stations;
+  }
+
   Future<Map<String, int>> _loadStats() async {
-    final active = await _db.from('chargers').select('id').eq('status', 'active');
-    final sessions = await _db.from('charging_sessions').select('id').gte('created_at', DateTime.now().toIso8601String().substring(0, 10));
-    final reservations = await _db.from('reservations').select('id').eq('status', 'reserved');
+    final today = DateTime.now();
+    final midnight = DateTime(today.year, today.month, today.day).toIso8601String();
+    final active = await _db.from('chargers').select('id').eq('status', 'active').eq('is_demo', false);
+    final sessions = await _db.from('charging_sessions').select('id')
+        .gte('created_at', midnight).eq('is_demo', false);
+    final reservations = await _db.from('reservations').select('id')
+        .eq('status', 'reserved').eq('is_demo', false);
     final blocked = await _db.from('user_profiles').select('id').eq('is_blocked', true);
-    return {'Active chargers': active.length, 'Sessions today': sessions.length, 'Reservations': reservations.length, 'Blocked drivers': blocked.length};
+    return {
+      'Active chargers': active.length,
+      'Sessions today': sessions.length,
+      'Reservations': reservations.length,
+      'Blocked drivers': blocked.length,
+    };
+  }
+
+  Future<void> _openOverviewDetail(String title) async {
+    final dynamic rows;
+    if (title == 'Active chargers') {
+      rows = await _db.from('chargers').select().eq('status', 'active').eq('is_demo', false);
+    } else if (title == 'Sessions today') {
+      final now = DateTime.now();
+      rows = await _db.from('charging_sessions').select()
+          .gte('created_at', DateTime(now.year, now.month, now.day).toIso8601String())
+          .eq('is_demo', false).order('created_at', ascending: false);
+    } else if (title == 'Reservations') {
+      rows = await _db.from('reservations').select().eq('status', 'reserved')
+          .eq('is_demo', false).order('start_at');
+    } else {
+      rows = await _db.from('user_profiles').select()
+          .eq('is_blocked', true).order('created_at', ascending: false);
+    }
+    if (!mounted) return;
+    final records = (rows as List).map((e) => Map<String, dynamic>.from(e)).toList();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: 440,
+          child: records.isEmpty
+              ? const Text('No matching live records are currently available.')
+              : ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: records.length,
+                  itemBuilder: (_, index) {
+                    final row = records[index];
+                    final name = row['station_name'] ?? row['full_name'] ?? 'Record';
+                    final detail = row['status'] ?? row['email'] ?? row['station_address'] ?? '';
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(name.toString()),
+                      subtitle: Text(detail.toString()),
+                    );
+                  },
+                ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+      ),
+    );
   }
   Future<void> _setStatus(Map<String, dynamic> charger, String status) async {
     await _db.from('chargers').update({'status': status, 'updated_at': DateTime.now().toIso8601String()}).eq('id', charger['id']);
@@ -44,8 +128,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     if (mounted) setState(_reload);
   }
   Widget _stationCard(Map<String, dynamic> charger) {
-    final name = (charger['station_name'] ?? 'Charging station').toString();
-    final address = (charger['station_address'] ?? '').toString().trim();
+    final name = (charger['station_name'] ?? charger['name'] ?? 'Charging station').toString();
+    final address = (charger['station_address'] ?? charger['address'] ?? '').toString().trim();
     final rawStatus = (charger['status'] ?? 'unknown').toString();
     final status = rawStatus.replaceAll('_', ' ').toUpperCase();
     final active = rawStatus.toLowerCase() == 'active';
@@ -136,17 +220,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       FutureBuilder<Map<String, int>>(future: _stats, builder: (context, s) {
         if (s.hasError) return InfoCard(child: Text('Unable to load statistics: ${s.error}'));
         if (!s.hasData) return const LinearProgressIndicator();
-        return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, childAspectRatio: 1.8, children: s.data!.entries.map((e) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${e.value}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.greenDark)), Text(e.key, style: const TextStyle(color: AppTheme.muted, fontSize: 12))])))).toList());
+        return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, childAspectRatio: 1.8, children: s.data!.entries.map((e) => Card(clipBehavior: Clip.antiAlias, child: InkWell(onTap: () => _openOverviewDetail(e.key), child: Padding(padding: const EdgeInsets.all(12), child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${e.value}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.greenDark)), Row(children: [Expanded(child: Text(e.key, style: const TextStyle(color: AppTheme.muted, fontSize: 12))), const Icon(Icons.arrow_forward_ios, size: 11, color: AppTheme.greenDark)])]))))).toList());
       }),
       const SizedBox(height: 22),
       const Text('Station management', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.navy)),
       const SizedBox(height: 4),
-      const Text('Review station information and open each station report.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+      const Text('Browse registered chargers and nearby OpenStreetMap station listings. Select a station to view its weekly activity.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
       const SizedBox(height: 12),
       FutureBuilder<List<Map<String, dynamic>>>(future: _chargers, builder: (context, s) {
         if (s.hasError) return InfoCard(child: Text('Unable to load chargers: ${s.error}'));
         if (!s.hasData) return const LinearProgressIndicator();
-        if (s.data!.isEmpty) return const InfoCard(child: Text('No charger records yet.'));
+        if (s.data!.isEmpty) return const InfoCard(child: Text('No stations are available in the directory right now.'));
         return Column(children: s.data!.map((c) => _stationCard(c)).toList());
       }),
       const SizedBox(height: 22),
