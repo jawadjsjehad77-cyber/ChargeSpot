@@ -72,7 +72,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     if (confirmed != true) return;
     final ids = _selectedSessionIds.toList(growable: false);
     try {
-      await AppRepository().deleteSessions(ids);
+      final deletedCount = await AppRepository().deleteSessions(ids);
       if (!mounted) return;
       setState(() {
         _selectedSessionIds.clear();
@@ -81,7 +81,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('$count session${count == 1 ? '' : 's'} deleted.'),
+          content: Text(
+            '$deletedCount active session${deletedCount == 1 ? '' : 's'} deleted. Completed sessions were kept in history.',
+          ),
         ),
       );
     } catch (error) {
