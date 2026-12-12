@@ -44,6 +44,17 @@ class AppRepository {
         .from('charging_sessions')
         .select()
         .eq('user_id', _uid)
+        .eq('is_deleted', false)
+        .order('created_at', ascending: false);
+    return rows.map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> completedSessions() async {
+    final rows = await _db
+        .from('charging_sessions')
+        .select()
+        .eq('user_id', _uid)
+        .eq('status', 'completed')
         .order('created_at', ascending: false);
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
@@ -108,14 +119,14 @@ class AppRepository {
 
   Future<int> deleteSessions(List<String> ids) async {
     if (ids.isEmpty) return 0;
-    final deleted = await _db
+    final archived = await _db
         .from('charging_sessions')
-        .delete()
+        .update({'is_deleted': true, 'updated_at': DateTime.now().toIso8601String()})
         .inFilter('id', ids)
         .eq('user_id', _uid)
-        .neq('status', 'completed')
+        .eq('is_deleted', false)
         .select('id');
-    return (deleted as List).length;
+    return (archived as List).length;
   }
 
   Future<String> notificationPreference() async {
