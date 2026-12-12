@@ -34,7 +34,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       'station_address': item['address'],
       'operator_name': item['operator'],
       'connector_type': item['connector'],
-      'power_kw': item['powerLabel'],
+      'power_kw': null,
       'status': 'directory_listing',
       'isDirectoryOnly': true,
       'latitude': item['latitude'],
