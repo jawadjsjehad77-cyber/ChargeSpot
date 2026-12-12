@@ -30,7 +30,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final stations = rows.map((e) => Map<String, dynamic>.from(e)).toList();
     final known = stations.map((e) => (e['station_name'] ?? '').toString().trim().toLowerCase()).toSet();
     try {
-      final mapped = await ChargingStationService().nearbyStations(radiusMeters: 2500000);
+      final mapped = await ChargingStationService().saudiStations();
       for (final item in mapped) {
         final name = (item['name'] ?? 'EV charging station').toString();
         if (!known.add(name.trim().toLowerCase())) continue;
@@ -262,7 +262,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       const SizedBox(height: 22),
       const Text('Station management', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.navy)),
       const SizedBox(height: 4),
-      const Text('Browse registered chargers and mapped stations within 100 km of the administrator’s GPS location. Only live records are included in the overview statistics.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+      const Text('Browse all registered chargers and mapped charging stations across Saudi Arabia. Only live records are included in the overview statistics.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
       const SizedBox(height: 12),
       FutureBuilder<List<Map<String, dynamic>>>(future: _chargers, builder: (context, s) {
         if (s.hasError) return InfoCard(child: Text('Unable to load chargers: ${s.error}'));
