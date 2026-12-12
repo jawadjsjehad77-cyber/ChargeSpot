@@ -115,7 +115,7 @@ class _CardsScreenState extends State<CardsScreen> {
               ]),
               const SizedBox(height: 8),
               const Text(
-                'Card details are validated on this device. No payment is processed. Full card number and CVC are validated on this device and never stored.',
+                'No payment is processed. Full card number and CVC are validated on this device and never stored.',
                 style: TextStyle(color: AppTheme.muted, fontSize: 11),
               ),
             ]),
