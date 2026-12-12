@@ -1,4 +1,4 @@
-class DemoData {
+class SaudiStationDirectory {
   static const stationDirectorySource =
       'https://www.evgulf.com/en/charging?country=KSA';
   static const stations = <Map<String, dynamic>>[

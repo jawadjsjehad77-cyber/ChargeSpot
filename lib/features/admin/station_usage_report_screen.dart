@@ -213,7 +213,7 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
               }),
               const SizedBox(height: 10),
               const InfoCard(child: Text(
-                'Only non-demo records saved for this station are included. Revenue is not attributed to a station because the current payment transaction records do not contain a station reference. No sample or estimated revenue is shown as real data.',
+                'Only live records saved for this station are included. Revenue is not attributed to a station because the current payment transaction records do not contain a station reference. No sample or estimated revenue is shown as real data.',
                 style: TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.4),
               )),
             ],

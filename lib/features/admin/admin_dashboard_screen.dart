@@ -133,7 +133,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final rawStatus = (charger['status'] ?? 'unknown').toString();
     final status = charger['isDirectoryOnly'] == true
         ? 'MAPPED'
-        : (charger['is_demo'] == true ? 'DEMO DATA' : rawStatus.replaceAll('_', ' ').toUpperCase());
+        : rawStatus.replaceAll('_', ' ').toUpperCase();
     final active = rawStatus.toLowerCase() == 'active';
     final statusColor = active ? AppTheme.greenDark : AppTheme.muted;
     final operatorName = (charger['operator_name'] ?? charger['operator'] ?? '').toString().trim();
@@ -227,7 +227,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       const SizedBox(height: 22),
       const Text('Station management', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.navy)),
       const SizedBox(height: 4),
-      const Text('Browse registered chargers and mapped stations within 100 km of the administrator’s GPS location. Demo records are excluded from live statistics.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+      const Text('Browse registered chargers and mapped stations within 100 km of the administrator’s GPS location. Only live records are included in the overview statistics.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
       const SizedBox(height: 12),
       FutureBuilder<List<Map<String, dynamic>>>(future: _chargers, builder: (context, s) {
         if (s.hasError) return InfoCard(child: Text('Unable to load chargers: ${s.error}'));

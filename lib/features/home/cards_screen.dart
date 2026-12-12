@@ -115,7 +115,7 @@ class _CardsScreenState extends State<CardsScreen> {
               ]),
               const SizedBox(height: 8),
               const Text(
-                'Demo payment form only. No real charge is made. Full card number and CVC are validated on this device and never stored.',
+                'No payment is processed. Full card number and CVC are validated on this device and never stored.',
                 style: TextStyle(color: AppTheme.muted, fontSize: 11),
               ),
             ]),
@@ -129,7 +129,7 @@ class _CardsScreenState extends State<CardsScreen> {
                 Navigator.pop(ctx, true);
               }
             },
-            child: const Text('Save demo card'),
+            child: const Text('Save card'),
           ),
         ],
       ),
@@ -140,7 +140,7 @@ class _CardsScreenState extends State<CardsScreen> {
       final expYear = 2000 + int.parse(year.text);
       final brand = digits.startsWith('4') ? 'Visa' : (digits.startsWith('5') || digits.startsWith('2') ? 'Mastercard' : 'Card');
       try {
-        await AppRepository().addDemoPaymentMethod(
+        await AppRepository().addPaymentMethod(
           brand: brand,
           cardholderName: holder.text.trim(),
           last4: digits.substring(digits.length - 4),
@@ -149,7 +149,7 @@ class _CardsScreenState extends State<CardsScreen> {
         );
         if (mounted) setState(_reload);
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save demo card: $e')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save card: $e')));
       }
     }
     number.dispose();
@@ -200,7 +200,7 @@ class _CardsScreenState extends State<CardsScreen> {
               ...cards.map((card) => Card(child: ListTile(
                 leading: const Icon(Icons.credit_card, color: AppTheme.greenDark, size: 30),
                 title: Text('${card['brand'] ?? 'Card'}  •••• ${card['last4'] ?? '----'}'),
-                subtitle: Text('${card['cardholder_name'] ?? 'Cardholder'} · Expires ${card['exp_month']}/${card['exp_year']} · Demo'),
+                subtitle: Text('${card['cardholder_name'] ?? 'Cardholder'} · Expires ${card['exp_month']}/${card['exp_year']}'),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
                   onPressed: () => _remove(card['id'].toString()),
