@@ -108,9 +108,9 @@ class _CardsScreenState extends State<CardsScreen> {
                 Expanded(child: TextFormField(
                   controller: cvc,
                   keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
-                  decoration: const InputDecoration(labelText: 'CVC'),
-                  validator: (v) => RegExp(r'^\d{3,4}$').hasMatch(v ?? '') ? null : '3–4 digits',
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+                  decoration: const InputDecoration(labelText: 'CVC', hintText: '3 digits'),
+                  validator: (v) => RegExp(r'^\d{3}$').hasMatch(v ?? '') ? null : 'Enter exactly 3 digits',
                 )),
               ]),
               const SizedBox(height: 8),

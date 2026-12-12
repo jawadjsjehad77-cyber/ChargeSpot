@@ -47,7 +47,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
                   decoration: const InputDecoration(labelText: 'Year'),
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) return null;
+                    if (v == null || v.trim().isEmpty) return 'Year is required';
                     final value = int.tryParse(v);
                     return value == null || value < 1990 || value > DateTime.now().year + 1
                         ? 'Enter a valid model year'
@@ -69,17 +69,23 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                 TextFormField(
                   controller: connector,
                   decoration: const InputDecoration(labelText: 'Connector type'),
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? 'Connector type is required'
+                      : null,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: battery,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d{0,3}(\.\d?)?$'))],
-                  decoration: const InputDecoration(labelText: 'Battery capacity (kWh)'),
+                  decoration: const InputDecoration(
+                    labelText: 'Battery capacity (kWh)',
+                    hintText: 'Must be greater than 0',
+                  ),
                   validator: (v) {
-                    final value = double.tryParse(v ?? '');
-                    return value == null || value < 10 || value > 250
-                        ? 'Enter a capacity between 10 and 250 kWh'
+                    final value = double.tryParse(v?.trim() ?? '');
+                    return value == null || !value.isFinite || value <= 0 || value > 250
+                        ? 'Enter a battery capacity greater than 0 (up to 250 kWh)'
                         : null;
                   },
                 ),
