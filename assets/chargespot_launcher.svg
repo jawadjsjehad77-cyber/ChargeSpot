@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#087B68"/>
+      <stop offset="1" stop-color="#003F3A"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9AF2C5"/>
+      <stop offset="1" stop-color="#43C99A"/>
+    </linearGradient>
+  </defs>
+  <rect x="112" y="112" width="800" height="800" rx="210" fill="url(#tile)"/>
+  <path d="M512 224c-112 0-204 92-204 204v326h408V428c0-112-92-204-204-204z" fill="#F7FBF8"/>
+  <rect x="388" y="350" width="248" height="202" rx="52" fill="#064A43"/>
+  <path d="M540 376 430 503h82l-28 114 110-139h-82l28-102z" fill="url(#bolt)"/>
+  <path d="M716 428h52v228c0 38-30 68-68 68s-68-30-68-68V572" fill="none" stroke="#F7FBF8" stroke-width="30" stroke-linecap="round"/>
+  <path d="M748 384v76m54-76v76m-81 0h108v45c0 36-24 62-54 62h-1c-30 0-53-26-53-62z" fill="#F7FBF8" stroke="#F7FBF8" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M226 792c108-60 226-88 354-88h218" fill="none" stroke="#F7FBF8" stroke-width="28" stroke-linecap="round"/>
+  <path d="M250 842c94-43 184-63 278-63" fill="none" stroke="#8BE8BD" stroke-width="18" stroke-linecap="round"/>
+</svg>
