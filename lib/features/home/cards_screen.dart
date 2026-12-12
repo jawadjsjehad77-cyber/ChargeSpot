@@ -123,7 +123,14 @@ class _CardsScreenState extends State<CardsScreen> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, formKey.currentState?.validate() ?? false), child: const Text('Save demo card')),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(ctx, true);
+              }
+            },
+            child: const Text('Save demo card'),
+          ),
         ],
       ),
     );
@@ -135,6 +142,7 @@ class _CardsScreenState extends State<CardsScreen> {
       try {
         await AppRepository().addDemoPaymentMethod(
           brand: brand,
+          cardholderName: holder.text.trim(),
           last4: digits.substring(digits.length - 4),
           month: expMonth,
           year: expYear,
@@ -192,7 +200,7 @@ class _CardsScreenState extends State<CardsScreen> {
               ...cards.map((card) => Card(child: ListTile(
                 leading: const Icon(Icons.credit_card, color: AppTheme.greenDark, size: 30),
                 title: Text('${card['brand'] ?? 'Card'}  •••• ${card['last4'] ?? '----'}'),
-                subtitle: Text('Expires ${card['exp_month']}/${card['exp_year']} · Demo'),
+                subtitle: Text('${card['cardholder_name'] ?? 'Cardholder'} · Expires ${card['exp_month']}/${card['exp_year']} · Demo'),
                 trailing: IconButton(
                   icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
                   onPressed: () => _remove(card['id'].toString()),

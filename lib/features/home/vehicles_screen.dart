@@ -17,6 +17,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   void _reload() => _vehicles = AppRepository().vehicles();
 
   Future<void> _assignVehicle() async {
+    final make = TextEditingController();
     final model = TextEditingController();
     final year = TextEditingController();
     final plate = TextEditingController();
@@ -33,6 +34,15 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                TextFormField(
+                  controller: make,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(labelText: 'Make'),
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? 'Vehicle make is required'
+                      : null,
+                ),
+                const SizedBox(height: 10),
                 TextFormField(
                   controller: model,
                   decoration: const InputDecoration(labelText: 'Model'),
@@ -96,7 +106,11 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, formKey.currentState?.validate() ?? false),
+            onPressed: () {
+              if (formKey.currentState?.validate() ?? false) {
+                Navigator.pop(ctx, true);
+              }
+            },
             child: const Text('Save car'),
           ),
         ],
@@ -105,7 +119,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
     if (saved == true) {
       try {
         await AppRepository().addVehicle(
-          make: 'Vehicle',
+          make: make.text.trim(),
           model: model.text.trim(),
           year: year.text.trim().isEmpty ? null : year.text.trim(),
           plate: plate.text.trim(),
@@ -121,6 +135,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
         }
       }
     }
+    make.dispose();
     model.dispose();
     year.dispose();
     plate.dispose();
@@ -167,7 +182,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             const SizedBox(height: 14),
             ...cars.map((car) => Card(child: ListTile(
               leading: const Icon(Icons.electric_car, color: AppTheme.greenDark, size: 30),
-              title: Text('${car['model']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text('${car['make']} ${car['model']}', style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text([car['year'], car['plate'], car['connector_type']].where((v) => v != null && v.toString().isNotEmpty).join(' · ')),
               trailing: IconButton(icon: const Icon(Icons.delete_outline, color: AppTheme.danger), onPressed: () => _delete(car)),
             ))),
