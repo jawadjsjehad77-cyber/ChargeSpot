@@ -17,6 +17,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
   void _reload() => _vehicles = AppRepository().vehicles();
 
   Future<void> _assignVehicle() async {
+    final make = TextEditingController();
     final model = TextEditingController();
     final year = TextEditingController();
     final plate = TextEditingController();
@@ -33,6 +34,15 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                TextFormField(
+                  controller: make,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(labelText: 'Make'),
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? 'Vehicle make is required'
+                      : null,
+                ),
+                const SizedBox(height: 10),
                 TextFormField(
                   controller: model,
                   decoration: const InputDecoration(labelText: 'Model'),
@@ -105,7 +115,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
     if (saved == true) {
       try {
         await AppRepository().addVehicle(
-          make: 'Vehicle',
+          make: make.text.trim(),
           model: model.text.trim(),
           year: year.text.trim().isEmpty ? null : year.text.trim(),
           plate: plate.text.trim(),
@@ -121,6 +131,7 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
         }
       }
     }
+    make.dispose();
     model.dispose();
     year.dispose();
     plate.dispose();
