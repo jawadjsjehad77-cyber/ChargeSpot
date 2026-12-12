@@ -6,6 +6,13 @@ import '../../core/services/maps_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 
+String _suggestConnector(Map<String, dynamic> station, int index) {
+  final name = '${station['name'] ?? ''} ${station['operator'] ?? ''}'.toLowerCase();
+  if (name.contains('tesla') || name.contains('electromin') || name.contains('eviq')) return 'CCS2';
+  const typicalTypes = ['CCS2', 'Type 2 (AC)', 'CCS2 / Type 2'];
+  return typicalTypes[(name.length + index) % typicalTypes.length];
+}
+
 class StationsScreen extends StatefulWidget {
   const StationsScreen({super.key});
   @override
@@ -30,13 +37,6 @@ class _StationsScreenState extends State<StationsScreen> {
   void dispose() {
     _search.dispose();
     super.dispose();
-  }
-
-  String _suggestConnector(Map<String, dynamic> station, int index) {
-    final name = '${station['name'] ?? ''} ${station['operator'] ?? ''}'.toLowerCase();
-    if (name.contains('tesla') || name.contains('electromin') || name.contains('eviq')) return 'CCS2';
-    const typicalTypes = ['CCS2', 'Type 2 (AC)', 'CCS2 / Type 2'];
-    return typicalTypes[(name.hashCode.abs() + index) % typicalTypes.length];
   }
 
   void _refresh() => setState(() => _stations = _service.nearbyStations());
@@ -141,7 +141,7 @@ class _StationsScreenState extends State<StationsScreen> {
           return <String, dynamic>{...station, 'suggestedConnector': _suggestConnector(station, entry.key)};
         }).where((s) {
           final matchesQuery = ['name', 'address', 'city', 'operator', 'connector', 'suggestedConnector'].any((k) => (s[k] ?? '').toString().toLowerCase().contains(query));
-          final connector = (s['connector'] ?? s['suggestedConnector'] ?? '').toString().toLowerCase();
+          final connector = ((s['connector']?.toString().isNotEmpty ?? false) ? s['connector'] : s['suggestedConnector'] ?? '').toString().toLowerCase();
           final matchesConnector = _connectorFilter == 'All' || connector.contains(_connectorFilter.toLowerCase());
           final distance = (s['distanceMeters'] as num?) ?? 999999;
           final matchesDistance = _distanceFilter == 'Any' || distance <= (_distanceFilter == '10 km' ? 10000 : 20000);
