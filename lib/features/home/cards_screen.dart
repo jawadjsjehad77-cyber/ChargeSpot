@@ -205,7 +205,6 @@ class _CardsScreenState extends State<CardsScreen> {
     ),
   );
 }
-).hasMatch(v ?? '') ? null : 'Enter exactly 3 digits',
                 )),
               ]),
               const SizedBox(height: 8),
