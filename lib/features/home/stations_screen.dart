@@ -3,38 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/services/app_repository.dart';
 import '../../core/services/charging_station_service.dart';
 import '../../core/services/maps_service.dart';
+import '../../core/services/station_connectors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
-
-String _suggestConnector(Map<String, dynamic> station, int index) {
-  final name = '${station['name'] ?? ''} ${station['operator'] ?? ''}'.toLowerCase();
-  if (name.contains('tesla') || name.contains('electromin') || name.contains('eviq')) return 'CCS2';
-  const typicalTypes = ['CCS2', 'Type 2 (AC)', 'CCS2 / Type 2'];
-  return typicalTypes[(name.length + index) % typicalTypes.length];
-}
-
-bool _matchesConnectorFilter(String? rawConnector, String filter) {
-  if (filter == 'All') return true;
-  final value = (rawConnector ?? '').toLowerCase();
-  final compact = value.replaceAll(RegExp(r'[\s_\-./:]'), '');
-  if (compact.isEmpty) return false;
-  switch (filter) {
-    case 'CCS2':
-      // OSM often labels CCS Combo 2 as type2_combo.
-      return compact.contains('ccs') ||
-          compact.contains('type2combo') ||
-          compact.contains('combo2') ||
-          compact.contains('ccscombo');
-    case 'Type 2':
-      return compact.contains('type2') || compact.contains('mennekes');
-    case 'CHAdeMO':
-      return compact.contains('chademo');
-    case 'Tesla / NACS':
-      return compact.contains('tesla') || compact.contains('nacs');
-    default:
-      return compact.contains(filter.toLowerCase().replaceAll(' ', ''));
-  }
-}
 
 class StationsScreen extends StatefulWidget {
   const StationsScreen({super.key});
@@ -63,6 +34,14 @@ class _StationsScreenState extends State<StationsScreen> {
   }
 
   void _refresh() => setState(() => _stations = _service.nearbyStations());
+
+  List<Map<String, dynamic>> _filteredStations(List<Map<String, dynamic>> all) =>
+      filterStations(
+        all,
+        query: _search.text,
+        connector: _connectorFilter,
+        distance: _distanceFilter,
+      );
 
   Future<void> _addSession(Map<String, dynamic> station) async {
     if (_adding) return;
@@ -159,18 +138,7 @@ class _StationsScreenState extends State<StationsScreen> {
             onRetry: _refresh,
           );
         final all = snapshot.data ?? [];
-        final query = _search.text.trim().toLowerCase();
-        final results = all.asMap().entries.map((entry) {
-          final station = entry.value;
-          return <String, dynamic>{...station, 'suggestedConnector': _suggestConnector(station, entry.key)};
-        }).where((s) {
-          final matchesQuery = ['name', 'address', 'city', 'operator', 'connector'].any((k) => (s[k] ?? '').toString().toLowerCase().contains(query));
-          final connector = s['connector']?.toString();
-          final matchesConnector = _matchesConnectorFilter(connector, _connectorFilter);
-          final distance = (s['distanceMeters'] as num?) ?? 999999;
-          final matchesDistance = _distanceFilter == 'Any' || distance <= (_distanceFilter == '10 km' ? 10000 : 20000);
-          return matchesQuery && matchesConnector && matchesDistance;
-        }).toList();
+        final results = _filteredStations(all);
         return Column(
           children: [
             Padding(
@@ -210,10 +178,10 @@ class _StationsScreenState extends State<StationsScreen> {
                       ),
                     ),
                   ),
-                  if (all.isNotEmpty)
+                  if (results.isNotEmpty)
                     Text(
                       ChargingStationService.distanceLabel(
-                        all.first['distanceMeters'] as num,
+                        results.first['distanceMeters'] as num,
                       ),
                       style: const TextStyle(
                         color: AppTheme.greenDark,
@@ -226,9 +194,12 @@ class _StationsScreenState extends State<StationsScreen> {
             ),
             Expanded(
               child: results.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text(
-                        'No mapped charging stations found in this area.',
+                        all.isEmpty
+                            ? 'No mapped charging stations found in this area.'
+                            : 'No stations match your search and filters.',
+                        textAlign: TextAlign.center,
                       ),
                     )
                   : ListView.builder(
@@ -309,6 +280,14 @@ class _StationsScreenState extends State<StationsScreen> {
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${StationConnectors.label(station)}${StationConnectors.isListed(station) ? '' : ' (unverified)'}',
+                                          style: const TextStyle(
+                                            color: AppTheme.muted,
+                                            fontSize: 11,
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -342,9 +321,12 @@ class _StationsScreenState extends State<StationsScreen> {
     floatingActionButton: FutureBuilder<List<Map<String, dynamic>>>(
       future: _stations,
       builder: (context, snap) {
-        if (!snap.hasData || snap.data!.isEmpty) return const SizedBox.shrink();
+        final results = _filteredStations(snap.data ?? []);
+        if (snap.connectionState == ConnectionState.waiting || results.isEmpty) {
+          return const SizedBox.shrink();
+        }
         return FloatingActionButton.extended(
-          onPressed: _adding ? null : () => _addSession(snap.data!.first),
+          onPressed: _adding ? null : () => _addSession(results.first),
           icon: const Icon(Icons.add),
           label: const Text('Add nearest station'),
         );
@@ -426,12 +408,10 @@ class StationDetailsScreen extends StatelessWidget {
               _detail('Operator', station['operator'].toString()),
               _detail('Power', station['powerLabel'].toString()),
               _detail(
-                (station['connector']?.toString().isNotEmpty ?? false)
+                StationConnectors.isListed(station)
                     ? 'Connector listed'
                     : 'Typical connector (unverified)',
-                (station['connector']?.toString().isNotEmpty ?? false)
-                    ? station['connector'].toString()
-                    : station['suggestedConnector']?.toString() ?? _suggestConnector(station, 0),
+                StationConnectors.label(station),
               ),
               _detail('Source', 'OpenStreetMap'),
             ],
