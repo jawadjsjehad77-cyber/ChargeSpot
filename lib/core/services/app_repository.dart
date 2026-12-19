@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'station_connectors.dart';
 
 class AppRepository {
   SupabaseClient get _db => Supabase.instance.client;
@@ -40,6 +41,7 @@ class AppRepository {
   Future<void> signOut() => _db.auth.signOut();
 
   Future<List<Map<String, dynamic>>> sessions() async {
+    await catalog(); // Also releases expired virtual reservations.
     final rows = await _db
         .from('charging_sessions')
         .select()
@@ -59,30 +61,51 @@ class AppRepository {
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
+  Future<List<Map<String, dynamic>>> catalog() async {
+    final data = await _db.rpc('cs_catalog');
+    return (data as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
   Future<void> addSession(
     Map<String, dynamic> station, {
-    DateTime? startTime,
-    DateTime? endTime,
+    required DateTime startTime,
+    required DateTime endTime,
+    String? portId,
   }) async {
-    await _db.from('charging_sessions').insert({
-      'user_id': _uid,
-      'station_id': station['id']?.toString(),
-      'station_name': station['name']?.toString() ?? 'EV charging station',
-      'station_address': station['address']?.toString() ?? '',
-      'operator_name': station['operator']?.toString() ?? '',
-      'latitude': station['latitude'],
-      'longitude': station['longitude'],
-      'status': 'planned',
-      'start_time': startTime?.toIso8601String(),
-      'end_time': endTime?.toIso8601String(),
+    await _db.rpc('cs_book_session', params: {
+      'p_station': {...station, 'virtual_connector': StationConnectors.label(station)},
+      'p_port': portId,
+      'p_start': startTime.toUtc().toIso8601String(),
+      'p_end': endTime.toUtc().toIso8601String(),
     });
   }
 
-  Future<void> updateSessionStatus(String id, String status) async {
-    await _db.from('charging_sessions').update({
-      'status': status,
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', id).eq('user_id', _uid);
+  Future<Map<String, dynamic>> sessionAction(
+    String id, String action, {
+    DateTime? startTime, DateTime? endTime, double? energy, bool success = true,
+  }) async {
+    final result = await _db.rpc('cs_session_action', params: {
+      'p_session': id, 'p_action': action,
+      'p_start': startTime?.toUtc().toIso8601String(),
+      'p_end': endTime?.toUtc().toIso8601String(),
+      'p_energy': energy, 'p_success': success,
+    });
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  Future<String> saveStation(Map<String, dynamic> station, {bool archive = false}) async {
+    return (await _db.rpc('cs_admin_station', params: {
+      'p_station': station, 'p_archive': archive,
+    })).toString();
+  }
+
+  Future<void> savePort(String stationId, Map<String, dynamic> port, {bool archive = false}) async {
+    await _db.rpc('cs_admin_port', params: {
+      'p_station': stationId, 'p_port': port['id'],
+      'p_label': port['label'], 'p_connector': port['connector'],
+      'p_power': port['power_kw'], 'p_price': port['price_per_kwh'],
+      'p_status': port['sensor_status'], 'p_archive': archive,
+    });
   }
 
   Future<List<Map<String, dynamic>>> vehicles() async {
@@ -119,14 +142,8 @@ class AppRepository {
 
   Future<int> deleteSessions(List<String> ids) async {
     if (ids.isEmpty) return 0;
-    final archived = await _db
-        .from('charging_sessions')
-        .update({'is_deleted': true, 'updated_at': DateTime.now().toIso8601String()})
-        .inFilter('id', ids)
-        .eq('user_id', _uid)
-        .eq('is_deleted', false)
-        .select('id');
-    return (archived as List).length;
+    final result = await _db.rpc('cs_archive_sessions',params: {'p_ids': ids});
+    return (result as num).toInt();
   }
 
   Future<String> notificationPreference() async {

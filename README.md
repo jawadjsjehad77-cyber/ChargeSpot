@@ -6,9 +6,9 @@ ChargeSpot is a Flutter EV-charging station directory and session tracker.
 
 1. Create a Supabase project.
 2. In Supabase Dashboard > SQL Editor, run [supabase/schema.sql](supabase/schema.sql).
-3. In Authentication > Providers > Email, enable email confirmations.
-4. In Authentication > Email Templates > Confirm signup, configure the message to display the one-time code using `{{ .Token }}`. Hosted Supabase projects enable email confirmations by default, but verify this remains enabled in Authentication > Providers > Email. The app asks for this code after sign-up.
-5. Configure custom SMTP in Supabase Authentication > Emails > SMTP Settings. Supabase's built-in email sender only delivers to authorized team addresses and is not suitable for general users. If using Gmail SMTP, use a Google App Password (not your normal Gmail password) and never put SMTP credentials in Flutter or GitHub.
+3. Disable email confirmation for the classroom prototype (the mobile app currently expects a session immediately after registration). For production, implement a verified email flow.
+4. Apply the SQL migrations in `supabase/migrations` in chronological order; the new charging workflow uses virtual stations, ports and server-side RPCs. The provided hosted project has these migrations applied.
+5. Configure a trusted administrator by setting the user's server-managed app metadata role to `admin`; never grant roles by email or client-side user metadata.
 6. The configured project URL and publishable key are prefilled in `lib/main.dart`. For key rotation or a different Supabase project, override them at build time. The publishable key is designed for client apps; never put a service-role/secret key in Flutter.
 
 Run the app with your project URL and Supabase publishable key:
@@ -28,8 +28,14 @@ Android location permissions are in `android/app/src/main/AndroidManifest.xml`; 
 
 ## Sessions and notifications
 
-Adding a station creates a per-user planned session record in Supabase. It does not start or control the physical charger. The notification setting is persisted per user; actual push delivery and live session-change alerts require a push-notification provider and a compatible charger-operator event/API integration.
+Adding a station reserves a virtual charger and time window in Supabase. Activity records can be edited or cancelled, checked in, completed with simulated energy, paid with a simulated transaction and viewed as a receipt. Overlapping bookings are rejected server-side; a scheduled job releases missed check-ins. Existing completed activity records are preserved in history. No real charger is controlled and no real payment is processed. The notification setting is persisted per user; actual push delivery and live session-change alerts require a push-notification provider and a compatible charger-operator event/API integration.
 
 ## Security
 
 Passwords are handled by Supabase Auth and are never stored in app tables. User profile, vehicle, session, report, and notification rows are protected by row-level security. Never commit project credentials or SMTP secrets.
+
+## Virtual charger network
+- OSM provides real-world locations, while a previously unregistered listing gets a single virtual port (50 kW, SAR 1/kWh) on its first reservation. These defaults are clearly labeled simulated and are not operator prices or hardware specifications.
+- Administrators can add/edit/archive stations and charger ports, change virtual sensor status, and view daily, weekly, and monthly usage, simulated revenue and recorded utilization. Active reservations prevent archival.
+- The database test `supabase/tests/virtual_charging_flow.sql` uses synthetic accounts in a rolled-back transaction. It exercises role enforcement, overlapping reservations, modification, check-in, simulated payment outcomes, cancellation, missed check-in expiry and archived history.
+- Simulation remains a classroom release: real hardware, operator availability, real processing, and production-scale load tests are outside this version.

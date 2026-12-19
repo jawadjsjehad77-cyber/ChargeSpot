@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../home/stations_screen.dart';
 import '../create_report/create_report_screen.dart';
+import 'session_details_screen.dart';
 
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
@@ -53,7 +54,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete selected sessions?'),
         content: Text(
-          'The selected sessions will be removed from Activity. Completed sessions will remain available in Session history.',
+          'Selected planned reservations will be released. Completed sessions remain in history. End active charging before removing it.',
         ),
         actions: [
           TextButton(
@@ -93,15 +94,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
   }
 
-  Future<void> _markCompleted(String id) async {
-    try {
-      await AppRepository().updateSessionStatus(id, 'completed');
-      if (mounted) setState(_reload);
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not update session: $e')),
-      );
-    }
+  Future<void> _openSession(Map<String, dynamic> session) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => SessionDetailsScreen(session: session)));
+    if (mounted) setState(_reload);
   }
 
   Future<void> _openHistory(List<Map<String, dynamic>> sessions) async {
@@ -270,7 +265,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     child: ListTile(
                       onTap: _selectionMode && id.isNotEmpty
                           ? () => _toggleSession(id, !selected)
-                          : null,
+                          : id.isEmpty ? null : () => _openSession(session),
                       leading: _selectionMode
                           ? Checkbox(
                               value: selected,
@@ -308,13 +303,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             _status(session['status']?.toString() ?? 'planned'),
                             style: const TextStyle(color: AppTheme.greenDark, fontSize: 10, fontWeight: FontWeight.w700),
                           ),
-                          if ((session['status']?.toString() ?? 'planned') == 'planned')
-                            IconButton(
-                              tooltip: 'Mark as completed',
-                              visualDensity: VisualDensity.compact,
-                              icon: const Icon(Icons.check_circle_outline, color: AppTheme.greenDark),
-                              onPressed: id.isEmpty ? null : () => _markCompleted(id),
-                            ),
+                          if (!_selectionMode)
+                            const Icon(Icons.chevron_right, color: AppTheme.greenDark, size: 22),
                         ],
                       ),
                     ),
@@ -394,7 +384,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
           const SizedBox(height: 12),
           const Text(
-            'A saved session is a ChargeSpot activity record. Starting, stopping, or monitoring a physical charger requires a compatible operator API.',
+            'Tap a session to modify, cancel, check in, charge or view its receipt. Charging and payment are simulated.',
             style: TextStyle(color: AppTheme.muted, fontSize: 10, height: 1.4),
           ),
         ],
@@ -429,7 +419,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final end = DateTime.tryParse(session['end_time']?.toString() ?? '');
     final address = session['station_address']?.toString() ?? '';
     if (start == null || end == null) return '$address\nAdded ${_date(session['created_at'])}';
-    return '$address\n${TimeOfDay.fromDateTime(start).format(context)} – ${TimeOfDay.fromDateTime(end).format(context)}';
+    return '$address\n${_date(session['start_time'])} · ${TimeOfDay.fromDateTime(start.toLocal()).format(context)} – ${TimeOfDay.fromDateTime(end.toLocal()).format(context)}';
   }
 
   String _date(dynamic raw) {
@@ -459,13 +449,14 @@ class _SessionHistoryScreen extends StatelessWidget {
               final end = DateTime.tryParse(session['end_time']?.toString() ?? '');
               final window = start == null || end == null
                   ? 'Completed session'
-                  : '${TimeOfDay.fromDateTime(start).format(context)} – ${TimeOfDay.fromDateTime(end).format(context)}';
+                  : '${TimeOfDay.fromDateTime(start.toLocal()).format(context)} – ${TimeOfDay.fromDateTime(end.toLocal()).format(context)}';
               return Card(
                 child: ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: AppTheme.lightGreen,
                     child: Icon(Icons.check, color: AppTheme.greenDark),
                   ),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SessionDetailsScreen(session: session))),
                   title: Text(session['station_name']?.toString() ?? 'Charging station'),
                   subtitle: Text('${session['station_address'] ?? ''}\n$window'),
                   trailing: const Text('COMPLETED', style: TextStyle(color: AppTheme.greenDark, fontSize: 10, fontWeight: FontWeight.w700)),

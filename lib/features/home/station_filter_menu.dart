@@ -12,6 +12,10 @@ class StationFilterMenu extends StatelessWidget {
     required this.onConnectorChanged,
     required this.onDistanceChanged,
     required this.onReset,
+    this.price = 'Any',
+    this.availability = 'Any',
+    this.onPriceChanged,
+    this.onAvailabilityChanged,
   });
 
   final String connector;
@@ -19,6 +23,10 @@ class StationFilterMenu extends StatelessWidget {
   final ValueChanged<String> onConnectorChanged;
   final ValueChanged<String> onDistanceChanged;
   final VoidCallback onReset;
+  final String price;
+  final String availability;
+  final ValueChanged<String>? onPriceChanged;
+  final ValueChanged<String>? onAvailabilityChanged;
 
   MenuItemButton _option({
     required String label,
@@ -79,6 +87,24 @@ class StationFilterMenu extends StatelessWidget {
           onPressed: () =>
               onDistanceChanged(distance == limit ? 'Any' : limit),
         ),
+      if (onPriceChanged != null) ...[
+        const Divider(height: 1),
+        _option(label: 'Price: Any', selected: false, onPressed: () => onPriceChanged!('Any')),
+        for (final limit in ['Under SAR 1', 'Under SAR 2'])
+          _option(
+            label: limit == 'Under SAR 1' ? 'Price: ≤ SAR 1/kWh' : 'Price: ≤ SAR 2/kWh',
+            selected: price == limit,
+            onPressed: () => onPriceChanged!(price == limit ? 'Any' : limit),
+          ),
+      ],
+      if (onAvailabilityChanged != null) ...[
+        const Divider(height: 1),
+        _option(
+          label: 'Available virtual ports only',
+          selected: availability == 'Available',
+          onPressed: () => onAvailabilityChanged!(availability == 'Available' ? 'Any' : 'Available'),
+        ),
+      ],
       const Divider(height: 1),
       MenuItemButton(
         closeOnActivate: false,

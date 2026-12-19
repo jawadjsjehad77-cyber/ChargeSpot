@@ -116,6 +116,8 @@ List<Map<String, dynamic>> filterStations(
   String query = '',
   String connector = 'All',
   String distance = 'Any',
+  String price = 'Any',
+  String availability = 'Any',
 }) {
   final search = query.trim().toLowerCase();
   final maxDistance = switch (distance) {
@@ -135,8 +137,23 @@ List<Map<String, dynamic>> filterStations(
     final meters = station['distanceMeters'];
     final matchesDistance = maxDistance == null ||
         (meters is num && meters <= maxDistance);
+    final raw = station['virtualPorts'];
+    final ports = raw is List
+        ? raw
+        : station['catalogUnavailable'] == true
+            ? []
+            : [{'connector': StationConnectors.label(station), 'price_per_kwh': 1.0, 'availability': 'available'}];
+    final constrained = price != 'Any' || availability != 'Any';
+    final maxPrice = price == 'Under SAR 1' ? 1.0 : price == 'Under SAR 2' ? 2.0 : null;
+    final matchesPort = !constrained || ports.any((port) {
+      final item = Map<String, dynamic>.from(port as Map);
+      final rate = item['price_per_kwh'];
+      return StationConnectors.matches(item, connector) &&
+          (maxPrice == null || (rate is num && rate <= maxPrice)) &&
+          (availability == 'Any' || item['availability'] == 'available');
+    });
     return matchesQuery &&
         StationConnectors.matches(station, connector) &&
-        matchesDistance;
+        matchesDistance && matchesPort;
   }).toList();
 }
