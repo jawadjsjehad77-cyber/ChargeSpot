@@ -51,6 +51,11 @@ class AppRepository {
     return rows.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
+  Future<Map<String, dynamic>> session(String id) async {
+    final row = await _db.from('charging_sessions').select().eq('id',id).eq('user_id',_uid).single();
+    return Map<String, dynamic>.from(row);
+  }
+
   Future<List<Map<String, dynamic>>> completedSessions() async {
     final rows = await _db
         .from('charging_sessions')

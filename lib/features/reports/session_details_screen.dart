@@ -1,5 +1,8 @@
 // ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/services/check_in_window.dart';
+import '../../core/widgets/booking_feedback.dart';
 import '../../core/services/app_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
@@ -16,6 +19,98 @@ class SessionDetailsScreen extends StatefulWidget {
 class _SessionDetailsScreenState extends State<SessionDetailsScreen> {
   late Map<String, dynamic> _session = Map.of(widget.session);
   bool _busy = false;
+  bool _refreshing = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refreshSession());
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _refreshSession());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshSession() async {
+    if (_busy || _refreshing || !mounted) return;
+    _refreshing = true;
+    final id = _id;
+    try {
+      final updated = await AppRepository().session(id);
+      if (mounted && !_busy && id == _id) setState(() => _session = updated);
+    } catch (_) {
+      if (mounted && !_busy) setState(() {});
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  DateTime? get _start => DateTime.tryParse(_session['start_time']?.toString() ?? '');
+  DateTime? get _end => DateTime.tryParse(_session['end_time']?.toString() ?? '');
+  CheckInState get _checkIn => _session['charger_port_id'] == null
+      ? CheckInState.missingWindow : checkInState(_start, _end, DateTime.now());
+
+  String get _checkInMessage {
+    switch (_checkIn) {
+      case CheckInState.missingWindow:
+        return 'This older activity needs a booked charger and time window. Modify the reservation or choose Start now.';
+      case CheckInState.tooEarly:
+        return 'Check-in opens at ${_date(_start!.subtract(const Duration(minutes: 15)))}. You can move the reservation earlier if a charger is available.';
+      case CheckInState.expired:
+        return 'Your check-in window has expired. Choose a new reservation.';
+      case CheckInState.open:
+        return 'Check-in is open. You can start charging now.';
+    }
+  }
+
+  Future<void> _checkInPressed() async {
+    if (_busy) return;
+    if (_checkIn == CheckInState.open) {
+      await _act('start');
+      return;
+    }
+    if (_checkIn == CheckInState.expired) {
+      showBookingFeedback(context, _checkInMessage);
+      return;
+    }
+    final choice = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Check-in not open'),
+      content: Text('$_checkInMessage\n\nStart now moves this reservation to a one-hour slot beginning now, if the charger and your schedule are available.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Keep booking')),
+        TextButton(onPressed: () => Navigator.pop(ctx, 'edit'), child: const Text('Modify')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, 'now'), child: const Text('Start now')),
+      ],
+    ));
+    if (!mounted || choice == null) return;
+    if (choice == 'edit') {
+      await _edit();
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final now = DateTime.now();
+      final moved = await AppRepository().sessionAction(_id, 'reschedule', startTime: now, endTime: now.add(const Duration(hours: 1)));
+      if (!mounted) return;
+      setState(() => _session = moved);
+      final started = await AppRepository().sessionAction(_id, 'start');
+      if (!mounted) return;
+      setState(() => _session = started);
+      showBookingFeedback(context, 'Reservation updated. Charging started.', error: false);
+    } catch (error) {
+      if (mounted) showBookingFeedback(context, bookingErrorMessage(error));
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+        unawaited(_refreshSession());
+      }
+    }
+  }
+
 
   String get _id => _session['id'].toString();
   String get _status => _session['status']?.toString() ?? 'planned';
@@ -35,12 +130,19 @@ class _SessionDetailsScreenState extends State<SessionDetailsScreen> {
       if (!mounted) return;
       setState(() => _session = updated);
       if (action == 'pay') {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success ? 'Simulated payment successful. Receipt saved.' : 'Simulated payment failed. You can retry.')));
+        showBookingFeedback(context, success ? 'Simulated payment successful. Receipt saved.' : 'Simulated payment failed. You can retry.', error: !success);
+      } else if (action == 'start') {
+        showBookingFeedback(context, 'Charging started.', error: false);
+      } else if (action == 'reschedule') {
+        showBookingFeedback(context, 'Reservation updated.', error: false);
       }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update session: $error')));
+      if (mounted) showBookingFeedback(context, bookingErrorMessage(error));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        unawaited(_refreshSession());
+      }
     }
   }
 
@@ -131,11 +233,18 @@ class _SessionDetailsScreenState extends State<SessionDetailsScreen> {
       if (_status == 'planned') ...[
         FilledButton.icon(onPressed: _busy ? null : _edit, icon: const Icon(Icons.edit_calendar), label: const Text('Modify reservation')),
         const SizedBox(height: 8),
-        OutlinedButton.icon(onPressed: _busy ? null : () => _act('start'), icon: const Icon(Icons.bolt), label: const Text('Check in & start charging')),
+        OutlinedButton.icon(onPressed: _busy ? null : _checkInPressed, icon: const Icon(Icons.bolt), label: const Text('Check in & start charging')),
+        const SizedBox(height: 6),
+        Text(_checkInMessage, style: TextStyle(color: _checkIn == CheckInState.open ? AppTheme.greenDark : AppTheme.muted, fontSize: 12)),
         const SizedBox(height: 8),
         OutlinedButton.icon(onPressed: _busy ? null : _cancel, icon: const Icon(Icons.cancel_outlined), label: const Text('Cancel reservation')),
       ],
-      if (_status == 'charging') FilledButton.icon(onPressed: _busy ? null : _finish, icon: const Icon(Icons.stop_circle_outlined), label: const Text('End charging & calculate cost')),
+      if (_status == 'charging') ...[
+        FilledButton.icon(onPressed: _busy ? null : _finish, icon: const Icon(Icons.stop_circle_outlined), label: const Text('End charging & calculate cost')),
+        const SizedBox(height: 8),
+        Text('Charging automatically ends at ${_date(_end)}. The virtual meter estimates energy from charger power and elapsed time.', style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+      ],
+      if (_status == 'cancelled') const Text('This reservation is cancelled or expired. Add a new session from Search to book again.', style: TextStyle(color: AppTheme.muted)),
       if (_status == 'completed' && _session['total_cost'] != null && _session['payment_status'] != 'succeeded')
         FilledButton.icon(onPressed: _busy ? null : _pay, icon: const Icon(Icons.payment), label: const Text('Pay virtual charging bill')),
       if (_session['receipt_id'] != null) ...[

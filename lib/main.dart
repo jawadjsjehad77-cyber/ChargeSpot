@@ -8,6 +8,8 @@ import 'features/authentication/auth_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/admin/admin_dashboard_screen.dart';
 
+const adminWeb = bool.fromEnvironment('ADMIN_WEB');
+
 const supabaseUrl = String.fromEnvironment(
   'SUPABASE_URL',
   defaultValue: 'https://bitgdkdmfkatwnjngrxf.supabase.co',
@@ -131,7 +133,7 @@ class _AuthGateState extends State<AuthGate> {
         body: Center(child: BrandLogo(light: true)),
       );
     final user = _user;
-    if (user == null) return AuthScreen(onAuthenticated: _signedIn);
+    if (user == null) return AuthScreen(onAuthenticated: _signedIn, adminOnly: adminWeb);
     if (user['is_blocked'] == true) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         await AppRepository().signOut();
@@ -143,6 +145,13 @@ class _AuthGateState extends State<AuthGate> {
     }
     if (user['role'] == 'admin')
       return AdminDashboardScreen(onSignOut: _signedOut);
+    if (adminWeb) {
+      return Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('Administrator access required.'),
+        const SizedBox(height: 16),
+        OutlinedButton(onPressed: _signedOut, child: const Text('Sign out')),
+      ])));
+    }
     return HomeScreen(
       userName: user['name']?.toString() ?? 'Driver',
       userEmail: user['email']?.toString() ?? '',

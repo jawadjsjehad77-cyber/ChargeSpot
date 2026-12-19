@@ -4,10 +4,11 @@ import '../../core/services/app_repository.dart';
 import '../../core/theme/app_theme.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, required this.userName, required this.userEmail, required this.onSignOut, required this.onNavigate});
+  const ProfileScreen({super.key, required this.userName, required this.userEmail, required this.onSignOut, required this.onNavigate, required this.onNameChanged});
   final String userName, userEmail;
   final Future<void> Function() onSignOut;
   final ValueChanged<int> onNavigate;
+  final ValueChanged<String> onNameChanged;
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
@@ -30,6 +31,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await _notifications;
   }
   String get _initials => widget.userName.trim().split(RegExp(r'\s+')).take(2).where((s) => s.isNotEmpty).map((s) => s[0].toUpperCase()).join();
+
+  Future<void> _editProfile() async {
+    final controller = TextEditingController(text: widget.userName);
+    final key = GlobalKey<FormState>();
+    final name = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Edit profile'),
+      content: Form(key: key, child: TextFormField(
+        controller: controller,
+        textCapitalization: TextCapitalization.words,
+        maxLength: 80,
+        decoration: const InputDecoration(labelText: 'Full name'),
+        validator: (v) => (v ?? '').trim().length < 2 ? 'Enter your full name' : null,
+      )),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(onPressed: () {
+          if (key.currentState?.validate() ?? false) Navigator.pop(ctx, controller.text.trim());
+        }, child: const Text('Save changes')),
+      ],
+    ));
+    controller.dispose();
+    if (name == null || !mounted) return;
+    try {
+      await AppRepository().saveProfile(name);
+      if (!mounted) return;
+      widget.onNameChanged(name);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated'), behavior: SnackBarBehavior.floating));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unable to update your profile. Please try again.'), behavior: SnackBarBehavior.floating));
+    }
+  }
 
   Future<void> _chooseNotifications(String current) async {
     final value = await showDialog<String>(context: context, builder: (ctx) => SimpleDialog(
@@ -58,6 +90,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(widget.userName, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: AppTheme.navy)),
           const SizedBox(height: 4),
           Text(widget.userEmail, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted)),
+          TextButton.icon(onPressed: _editProfile, icon: const Icon(Icons.edit_outlined, size: 17), label: const Text('Edit profile')),
         ])),
         const SizedBox(height: 28),
         FutureBuilder<List<Map<String, dynamic>>>(future: _sessions, builder: (context, s) =>

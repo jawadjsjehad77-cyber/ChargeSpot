@@ -8,8 +8,9 @@ import '../../core/validators/input_validators.dart';
 import '../../core/widgets/app_widgets.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.onAuthenticated});
+  const AuthScreen({super.key, required this.onAuthenticated, this.adminOnly = false});
   final Future<void> Function() onAuthenticated;
+  final bool adminOnly;
   @override
   State<AuthScreen> createState() => _AuthScreenState();
 }
@@ -131,7 +132,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: ListView(
                   children: [
                     Text(
-                      _creating ? 'Create account' : 'Welcome back',
+                      widget.adminOnly ? 'Administrator sign in' : (_creating ? 'Create account' : 'Welcome back'),
                       style: const TextStyle(
                         color: AppTheme.navy,
                         fontSize: 24,
@@ -139,9 +140,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    const Text(
-                      'Sign in to find EV charging stations across Saudi Arabia.',
-                      style: TextStyle(color: AppTheme.muted),
+                    Text(
+                      widget.adminOnly ? 'Sign in with an authorized ChargeSpot administrator account.' : 'Sign in to find EV charging stations across Saudi Arabia.',
+                      style: const TextStyle(color: AppTheme.muted),
                     ),
                     const SizedBox(height: 22),
                     if (_creating) ...[
@@ -206,7 +207,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           child: const Text('Forgot password?'),
                         ),
                       ),
-                    TextButton(
+                    if (!widget.adminOnly) TextButton(
                       onPressed: _busy
                           ? null
                           : () => setState(() => _creating = !_creating),

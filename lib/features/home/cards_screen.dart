@@ -152,6 +152,31 @@ class _CardsScreenState extends State<CardsScreen> {
     if (mounted) setState(_reload);
   }
 
+  void _showCard(Map<String, dynamic> card) {
+    final month = card['exp_month']?.toString().padLeft(2, '0') ?? '--';
+    showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Card details'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: AppTheme.navy, borderRadius: BorderRadius.circular(14)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.credit_card, color: Colors.white),
+            const SizedBox(height: 14),
+            Text('${card['brand'] ?? 'Card'}   •••• •••• •••• ${card['last4'] ?? '----'}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            Text('${card['cardholder_name'] ?? 'Cardholder'}', style: const TextStyle(color: Colors.white)),
+            Text('Expires $month/${card['exp_year'] ?? '----'}', style: const TextStyle(color: Colors.white70)),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        const Text('Saved for simulated payments. Only the last four digits and expiry are stored; the full card number and CVC cannot be displayed.', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+    ));
+  }
+
   Widget _addCardButton() => Container(
     decoration: BoxDecoration(
       boxShadow: [BoxShadow(color: AppTheme.greenDark.withOpacity(.22), blurRadius: 14, offset: const Offset(0, 5))],
@@ -186,13 +211,14 @@ class _CardsScreenState extends State<CardsScreen> {
               _addCardButton(),
               const SizedBox(height: 14),
               ...cards.map((card) => Card(child: ListTile(
+                onTap: () => _showCard(card),
                 leading: const Icon(Icons.credit_card, color: AppTheme.greenDark, size: 30),
                 title: Text('${card['brand'] ?? 'Card'}  •••• ${card['last4'] ?? '----'}'),
                 subtitle: Text('${card['cardholder_name'] ?? 'Cardholder'} · Expires ${card['exp_month']}/${card['exp_year']}'),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline, color: AppTheme.danger),
-                  onPressed: () => _remove(card['id'].toString()),
-                ),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.chevron_right, color: AppTheme.muted),
+                  IconButton(icon: const Icon(Icons.delete_outline, color: AppTheme.danger), onPressed: () => _remove(card['id'].toString())),
+                ]),
               ))),
             ],
           );

@@ -57,7 +57,7 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
     final sessions = id == null ? sessionQuery.eq('station_name', name) : sessionQuery.eq('station_id', id);
     final reservations = id == null ? reservationQuery.eq('station_name', name) : reservationQuery.eq('station_id', id);
     _report = Future.wait([
-      sessions.gte('start_time', _weekStart.toUtc().toIso8601String()).lt('start_time', end.toUtc().toIso8601String()).order('start_time'),
+      sessions.gt('end_time', _weekStart.toUtc().toIso8601String()).lt('start_time', end.toUtc().toIso8601String()).order('start_time'),
       reservations.gte('start_at', _weekStart.toUtc().toIso8601String()).lt('start_at', end.toUtc().toIso8601String()).order('start_at'),
       if (id != null)
         _db.from('payment_transactions').select('amount,created_at,status')
@@ -141,7 +141,7 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
           final revenue = payments.fold<double>(0, (total, row) => total + ((row['amount'] as num?)?.toDouble() ?? 0));
           final energy = sessions.fold<double>(0, (sum, row) => sum + ((row['energy_kwh'] as num?)?.toDouble() ?? 0));
           final portCount = (widget.charger['virtualPorts'] as List?)?.length ?? 0;
-          final usedMinutes = sessions.fold<int>(0, (sum, row) {
+          int usedMinutesFor(List<Map<String, dynamic>> rows) => rows.fold<int>(0, (sum, row) {
             final start = DateTime.tryParse(row['checked_in_at']?.toString() ?? '')?.toLocal();
             final finish = DateTime.tryParse(row['finished_at']?.toString() ?? '')?.toLocal();
             if (start == null || finish == null) return sum;
@@ -149,6 +149,7 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
             final rangeEnd = finish.isAfter(_end) ? _end : finish;
             return sum + (rangeEnd.isAfter(rangeStart) ? rangeEnd.difference(rangeStart).inMinutes : 0);
           });
+          final usedMinutes = usedMinutesFor(sessions);
           final availableMinutes = _end.difference(_weekStart).inMinutes * portCount;
           final utilization = availableMinutes == 0 ? '—' : '${(100 * usedMinutes / availableMinutes).clamp(0,100).toStringAsFixed(1)}%';
           final completed = sessions.where((e) => e['status'] == 'completed').length;
@@ -216,6 +217,23 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
               const SizedBox(height: 8),
               Text('Cancelled reservations: $cancelledReservations', style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
               const SizedBox(height: 18),
+              if (portCount > 0) ...[
+                const Text('Individual charger utilization', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+                const Text('Recorded completed charging time ÷ selected-period capacity. Virtual network estimates.', style: TextStyle(color: AppTheme.muted, fontSize: 11)),
+                for (final port in (widget.charger['virtualPorts'] as List))
+                  Builder(builder: (context) {
+                    final records = sessions.where((row) => row['charger_port_id'] == port['id']).toList();
+                    final capacity = _end.difference(_weekStart).inMinutes;
+                    final rate = capacity == 0 ? 0.0 : (usedMinutesFor(records) / capacity).clamp(0.0, 1.0).toDouble();
+                    return Card(child: ListTile(
+                      leading: const Icon(Icons.ev_station, color: AppTheme.greenDark),
+                      title: Text(port['label']?.toString() ?? 'Charger'),
+                      subtitle: LinearProgressIndicator(value: rate, color: AppTheme.greenDark, backgroundColor: AppTheme.lightGreen),
+                      trailing: Text('${(rate * 100).toStringAsFixed(1)}%'),
+                    ));
+                  }),
+                const SizedBox(height: 18),
+              ],
               const Text('Daily activity', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppTheme.navy)),
               const SizedBox(height: 8),
               ...daily.entries.map((entry) {

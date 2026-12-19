@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/services/app_repository.dart';
 import '../../core/services/charging_station_service.dart';
@@ -31,7 +32,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
   Future<List<Map<String, dynamic>>> _loadAllStations() async {
     // Match the nearby-station directory used by the driver's Search screen.
-    final nearby = await ChargingStationService().nearbyStations();
+    final nearby = kIsWeb
+        ? (await AppRepository().catalog()).where((station) => station['archived'] != true).map(catalogStation).toList()
+        : await ChargingStationService().nearbyStations();
     return nearby.map((item) => <String, dynamic>{
       ...item,
       'id': item['id'],
@@ -58,6 +61,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         .eq('status', 'reserved').eq('is_demo', false);
     final blocked = await _db.from('user_profiles').select('id').eq('is_blocked', true);
     return {
+      'Active stations': active.map((port) => port['station_id']).toSet().length,
       'Active chargers': active.length,
       'Sessions today': sessions.length,
       'Reservations': reservations.length,
@@ -90,7 +94,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Future<void> _openOverviewDetail(String title) async {
     final dynamic rows;
-    if (title == 'Active chargers') {
+    if (title == 'Active stations') {
+      rows = (await AppRepository().catalog()).where((row) => row['archived'] != true && virtualPorts(catalogStation(row)).any((port) => port['availability'] != 'out_of_service')).toList();
+    } else if (title == 'Active chargers') {
       rows = await _virtualChargers();
     } else if (title == 'Sessions today') {
       final now = DateTime.now();
@@ -119,7 +125,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   itemCount: records.length,
                   itemBuilder: (_, index) {
                     final row = records[index];
-                    final name = row['station_name'] ?? row['full_name'] ?? 'Record';
+                    final name = row['station_name'] ?? row['name'] ?? row['full_name'] ?? 'Record';
                     final detail = row['status'] ?? row['email'] ?? row['station_address'] ?? '';
                     final isBlockedDriver = title == 'Blocked drivers';
                     final stationName = (row['station_name'] ?? row['name'] ?? '').toString().trim();
@@ -287,7 +293,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       const SizedBox(height: 22),
       Row(children: [const Expanded(child: Text('Station management', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.navy))), TextButton.icon(onPressed: () => _manageStation(), icon: const Icon(Icons.add), label: const Text('Add station'))]),
       const SizedBox(height: 4),
-      const Text('Stations shown here match the nearby stations available in the Search screen.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
+      Text(kIsWeb ? 'Manage all registered virtual stations and chargers.' : 'Stations shown here match the nearby stations available in the Search screen.', style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
       const SizedBox(height: 12),
       FutureBuilder<List<Map<String, dynamic>>>(future: _chargers, builder: (context, s) {
         if (s.hasError) return InfoCard(child: Text('Unable to load chargers: ${s.error}'));
