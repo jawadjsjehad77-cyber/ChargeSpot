@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import '../../core/services/virtual_station_directory.dart';
+import '../../core/widgets/booking_feedback.dart';
 
 class ReservationWindow {
   const ReservationWindow(this.start, this.end, this.portId);
@@ -18,7 +19,7 @@ Future<ReservationWindow?> chooseReservationWindow(
   if (station != null) {
     final ports = virtualPorts(station).where((port) => port['sensor_status'] == 'available').toList();
     if (ports.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No virtual chargers available. Refresh or choose another station.')));
+      showBookingFeedback(context, 'No virtual chargers available. Refresh or choose another station.');
       return null;
     }
     if (ports.length > 1) {
@@ -56,7 +57,7 @@ Future<ReservationWindow?> chooseReservationWindow(
   var end = DateTime(day.year, day.month, day.day, endTime.hour, endTime.minute);
   if (!end.isAfter(start)) end = end.add(const Duration(days: 1));
   if (start.isBefore(DateTime.now().subtract(const Duration(minutes: 1))) || end.difference(start) > const Duration(hours: 12)) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Choose a future charging window of 12 hours or less.')));
+    showBookingFeedback(context, 'Choose a future charging window of 12 hours or less.');
     return null;
   }
   return ReservationWindow(start, end, portId);

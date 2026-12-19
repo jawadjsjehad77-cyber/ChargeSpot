@@ -9,6 +9,7 @@ import '../../core/services/maps_service.dart';
 import '../../core/services/station_connectors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/booking_feedback.dart';
 import 'station_filter_menu.dart';
 
 class StationsScreen extends StatefulWidget {
@@ -81,25 +82,22 @@ class _StationsScreenState extends State<StationsScreen> {
         availability: _availabilityFilter,
       );
 
-  Future<void> _addSession(Map<String, dynamic> station) async {
+  Future<void> _addSession(Map<String, dynamic> station, {BuildContext? sourceContext}) async {
+    final feedbackContext = sourceContext ?? context;
     if (_adding) return;
     setState(() => _adding = true);
-    final window = await chooseReservationWindow(context, station: station);
-    if (!mounted || window == null) {
+    final window = await chooseReservationWindow(feedbackContext, station: station);
+    if (!mounted || !feedbackContext.mounted || window == null) {
       if (mounted) setState(() => _adding = false);
       return;
     }
     try {
       await AppRepository().addSession(station, startTime: window.start, endTime: window.end, portId: window.portId);
-      if (!mounted) return;
+      if (!mounted || !feedbackContext.mounted) return;
       _refresh();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${station['name']} added to your Activity sessions.'), behavior: SnackBarBehavior.floating),
-      );
+      showBookingFeedback(feedbackContext, '${station['name']} added to your Activity sessions.', error: false);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save session: $e')),
-      );
+      if (mounted && feedbackContext.mounted) showBookingFeedback(feedbackContext, bookingErrorMessage(e));
     } finally {
       if (mounted) setState(() => _adding = false);
     }
@@ -246,7 +244,7 @@ class _StationsScreenState extends State<StationsScreen> {
                                       MaterialPageRoute(
                                         builder: (_) => StationDetailsScreen(
                                           station: station,
-                                          onAdd: () => _addSession(station),
+                                          onAdd: (sourceContext) => _addSession(station, sourceContext: sourceContext),
                                         ),
                                       ),
                                     ),
@@ -388,7 +386,7 @@ class StationDetailsScreen extends StatelessWidget {
     required this.onAdd,
   });
   final Map<String, dynamic> station;
-  final VoidCallback onAdd;
+  final Future<void> Function(BuildContext) onAdd;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Station details')),
@@ -443,7 +441,7 @@ class StationDetailsScreen extends StatelessWidget {
         PrimaryButton(
           label: 'Add to charging sessions',
           icon: Icons.add,
-          onPressed: onAdd,
+          onPressed: () => onAdd(context),
         ),
         const SizedBox(height: 10),
         OutlinedButton.icon(

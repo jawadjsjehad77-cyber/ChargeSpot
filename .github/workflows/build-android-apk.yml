@@ -82,3 +82,68 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+  publish-release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: chargespot-release-apk
+      - name: Publish first functional release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v1.1.0
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; preserving it."
+            exit 0
+          fi
+          mv app-release.apk ChargeSpot-v1.1.0.apk
+          gh release create "$tag" ChargeSpot-v1.1.0.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "ChargeSpot v1.1.0 — First functional release" \
+            --notes "Classroom EV charging system: station discovery, reservation and check-in, account scheduling conflicts, automatic virtual charging completion, simulated payments and receipts, admin management and reporting. Virtual hardware, tariffs and payments are simulated. See README for configuration and testing."
+
+  build-admin-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Compile the administrator web dashboard
+        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/" --dart-define=ADMIN_WEB=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chargespot-admin-web
+          path: build/web
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy-admin-web:
+    needs: build-admin-web
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Deploy administrator website
+        id: deployment
+        uses: actions/deploy-pages@v4

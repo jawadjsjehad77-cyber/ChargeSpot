@@ -39,3 +39,13 @@ Passwords are handled by Supabase Auth and are never stored in app tables. User 
 - Administrators can add/edit/archive stations and charger ports, change virtual sensor status, and view daily, weekly, and monthly usage, simulated revenue and recorded utilization. Active reservations prevent archival.
 - The database test `supabase/tests/virtual_charging_flow.sql` uses synthetic accounts in a rolled-back transaction. It exercises role enforcement, overlapping reservations, modification, check-in, simulated payment outcomes, cancellation, missed check-in expiry and archived history.
 - Simulation remains a classroom release: real hardware, operator availability, real processing, and production-scale load tests are outside this version.
+
+## Final project release
+
+- Check-in opens 15 minutes before the booked start; users can modify or move a future or legacy booking to an available one-hour slot now. The server continues to enforce exclusivity.
+- A driver cannot reserve overlapping time windows across different stations; the app shows actionable floating error messages.
+- Charging automatically completes when the reserved period ends. The simulated energy calculation uses virtual power × elapsed hours, capped at 300 kWh. A manual end with an entered simulated meter reading remains available.
+- The profile supports editing the driver name; card details expose only masked information and expiry, never the full number or CVC.
+- Build the separate web administrator app with `flutter build web --release --dart-define=ADMIN_WEB=true`. It uses the same trusted server-managed administrator roles; drivers cannot open the admin panel. This web view lists registered virtual stations without requiring GPS.
+
+See [testing and recovery](docs/testing-and-recovery.md).

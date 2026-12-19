@@ -7,6 +7,7 @@ import '../../core/services/app_repository.dart';
 import '../../core/services/charging_station_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../../core/widgets/booking_feedback.dart';
 import '../reports/reports_screen.dart';
 import 'profile_screen.dart';
 import 'vehicles_screen.dart';
@@ -28,15 +29,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+  late String _name = widget.userName;
   @override
   Widget build(BuildContext context) {
     final pages = [
-      _ExplorePage(userName: widget.userName),
+      _ExplorePage(userName: _name),
       const ReportsScreen(),
       const VehiclesScreen(),
       const CardsScreen(),
       ProfileScreen(
-        userName: widget.userName,
+        userName: _name,
+        onNameChanged: (name) => setState(() => _name = name),
         userEmail: widget.userEmail,
         onSignOut: widget.onSignOut,
         onNavigate: (index) => setState(() => _tab = index),
@@ -156,33 +159,25 @@ class _ExplorePageState extends State<_ExplorePage> {
       MaterialPageRoute(
         builder: (_) => StationDetailsScreen(
           station: station,
-          onAdd: () => _addStationSession(station),
+          onAdd: (sourceContext) => _addStationSession(station, sourceContext: sourceContext),
         ),
       ),
     );
     if (mounted) _refresh();
   }
 
-  Future<void> _addStationSession(Map<String, dynamic> station) async {
-    final window = await chooseReservationWindow(context, station: station);
-    if (!mounted || window == null) {
+  Future<void> _addStationSession(Map<String, dynamic> station, {BuildContext? sourceContext}) async {
+    final feedbackContext = sourceContext ?? context;
+    final window = await chooseReservationWindow(feedbackContext, station: station);
+    if (!mounted || !feedbackContext.mounted || window == null) {
       return;
     }
     try {
       await AppRepository().addSession(station, startTime: window.start, endTime: window.end, portId: window.portId);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${station['name']} added to your Activity sessions.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      if (!mounted || !feedbackContext.mounted) return;
+      showBookingFeedback(feedbackContext, '${station['name']} added to your Activity sessions.', error: false);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save session: $e')),
-        );
-      }
+      if (mounted && feedbackContext.mounted) showBookingFeedback(feedbackContext, bookingErrorMessage(e));
     }
   }
 
