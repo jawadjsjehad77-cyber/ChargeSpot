@@ -6,6 +6,8 @@ import '../../core/services/charging_station_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import 'station_usage_report_screen.dart';
+import 'station_editor_screen.dart';
+import '../../core/services/virtual_station_directory.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key, required this.onSignOut});
@@ -16,12 +18,14 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   final _db = Supabase.instance.client;
   late Future<Map<String, int>> _stats;
+  late Future<double> _revenue;
   late Future<List<Map<String, dynamic>>> _chargers;
   late Future<List<Map<String, dynamic>>> _users;
   @override
   void initState() { super.initState(); _reload(); }
   void _reload() {
     _stats = _loadStats();
+    _revenue = _loadRevenue();
     _chargers = _loadAllStations();
     _users = AppRepository().adminDrivers();
   }
@@ -29,13 +33,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     // Match the nearby-station directory used by the driver's Search screen.
     final nearby = await ChargingStationService().nearbyStations();
     return nearby.map((item) => <String, dynamic>{
+      ...item,
       'id': item['id'],
       'station_name': item['name'],
       'station_address': item['address'],
       'operator_name': item['operator'],
       'connector_type': item['connector'],
       'power_kw': null,
-      'status': 'directory_listing',
+      'status': item['managed'] == true ? 'active' : 'directory_listing',
       'isDirectoryOnly': true,
       'latitude': item['latitude'],
       'longitude': item['longitude'],
@@ -46,7 +51,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Future<Map<String, int>> _loadStats() async {
     final today = DateTime.now();
     final midnight = DateTime(today.year, today.month, today.day).toIso8601String();
-    final active = await _db.from('chargers').select('id').eq('status', 'active').eq('is_demo', false);
+    final active = await _virtualChargers();
     final sessions = await _db.from('charging_sessions').select('id')
         .gte('created_at', midnight).eq('is_demo', false);
     final reservations = await _db.from('reservations').select('id')
@@ -60,10 +65,33 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     };
   }
 
+  Future<double> _loadRevenue() async {
+    final now = DateTime.now();
+    final rows = await _db.from('payment_transactions').select('amount')
+        .eq('is_simulated', true).eq('status','succeeded')
+        .gte('created_at',DateTime(now.year,now.month,now.day).toUtc().toIso8601String());
+    return rows.fold<double>(0,(sum,row)=>sum+((row['amount'] as num?)?.toDouble()??0));
+  }
+
+  Future<List<Map<String, dynamic>>> _virtualChargers() async {
+    final stations = await AppRepository().catalog();
+    return [
+      for (final row in stations.where((s) => s['archived'] != true))
+        for (final port in virtualPorts(catalogStation(row)))
+          if (port['availability'] != 'out_of_service')
+            {...port, 'station_name': row['name'], 'station_id': row['id'], 'status': port['availability']},
+    ];
+  }
+
+  Future<void> _manageStation([Map<String, dynamic>? station]) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => StationEditorScreen(station: station)));
+    if (mounted) setState(_reload);
+  }
+
   Future<void> _openOverviewDetail(String title) async {
     final dynamic rows;
     if (title == 'Active chargers') {
-      rows = await _db.from('chargers').select().eq('status', 'active').eq('is_demo', false);
+      rows = await _virtualChargers();
     } else if (title == 'Sessions today') {
       final now = DateTime.now();
       rows = await _db.from('charging_sessions').select()
@@ -188,11 +216,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Text(operatorName, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
                 ],
               ])),
-              const SizedBox(width: 8),
+              IconButton(onPressed: () => _manageStation(charger), icon: const Icon(Icons.edit_outlined, color: AppTheme.greenDark), tooltip: 'Manage station and chargers'),
+              const SizedBox(width: 4),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(color: statusColor.withOpacity(.10), borderRadius: BorderRadius.circular(20)),
-                child: Text(status, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: statusColor)),
+                child: Text(charger['managed'] == true ? 'VIRTUAL' : status, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: statusColor)),
               ),
             ]),
             if (address.isNotEmpty) ...[
@@ -249,8 +278,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         if (!s.hasData) return const LinearProgressIndicator();
         return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, childAspectRatio: 1.8, children: s.data!.entries.map((e) => Card(clipBehavior: Clip.antiAlias, child: InkWell(onTap: () => _openOverviewDetail(e.key), child: Padding(padding: const EdgeInsets.all(12), child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${e.value}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.greenDark)), Row(children: [Expanded(child: Text(e.key, style: const TextStyle(color: AppTheme.muted, fontSize: 12))), const Icon(Icons.arrow_forward_ios, size: 11, color: AppTheme.greenDark)])]))))).toList());
       }),
+      const SizedBox(height: 10),
+      FutureBuilder<double>(future: _revenue, builder: (context,s) => InfoCard(child: Row(children: [
+        const Icon(Icons.payments_outlined,color:AppTheme.greenDark), const SizedBox(width:10),
+        const Expanded(child: Text('Simulated revenue today',style:TextStyle(fontWeight:FontWeight.w700,color:AppTheme.navy))),
+        Text(s.hasError ? 'Unavailable' : s.hasData ? 'SAR ${s.data!.toStringAsFixed(2)}' : '…', style:const TextStyle(fontWeight:FontWeight.w800,color:AppTheme.greenDark)),
+      ]))),
       const SizedBox(height: 22),
-      const Text('Station management', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+      Row(children: [const Expanded(child: Text('Station management', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppTheme.navy))), TextButton.icon(onPressed: () => _manageStation(), icon: const Icon(Icons.add), label: const Text('Add station'))]),
       const SizedBox(height: 4),
       const Text('Stations shown here match the nearby stations available in the Search screen.', style: TextStyle(fontSize: 12, color: AppTheme.muted)),
       const SizedBox(height: 12),
@@ -272,7 +307,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         return Column(children: s.data!.map((u) => Card(child: ListTile(onTap: () => _openDriver(u), leading: const CircleAvatar(child: Icon(Icons.person)), title: Text(u['full_name'] ?? 'Driver'), subtitle: Text('${u['email'] ?? ''}\n${u['is_blocked'] == true ? 'Blocked' : 'Active'}'), isThreeLine: true, trailing: const Icon(Icons.chevron_right)))).toList());
       }),
       const SizedBox(height: 18),
-      const InfoCard(child: Text('Payment processing and live charger occupancy require connected operator and payment-provider integrations. The app does not display estimates as real transactions.', style: TextStyle(color: AppTheme.muted, fontSize: 12))),
+      const InfoCard(child: Text('Charger occupancy, tariff and payments refer to the virtual ChargeSpot network. Real hardware and payment providers are not connected.', style: TextStyle(color: AppTheme.muted, fontSize: 12))),
     ])),
   );
 }

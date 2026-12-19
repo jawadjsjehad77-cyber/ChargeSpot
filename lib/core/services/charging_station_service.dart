@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'station_connectors.dart';
+import 'app_repository.dart';
+import 'virtual_station_directory.dart';
 
 class ChargingStationService {
   // Asia's regional extract is a better fit for ChargeSpot's Saudi Arabia users.
@@ -88,6 +90,12 @@ class ChargingStationService {
     double radiusMeters = 30000,
   }) async {
     final position = await currentPosition();
+    List<Map<String, dynamic>>? catalogue;
+    try {
+      catalogue = await AppRepository().catalog();
+    } catch (_) {
+      // The OSM directory remains usable if the virtual network is unavailable.
+    }
     // Overpass recommends bounding-box filters for faster spatial lookups.
     // Filter the returned corner points by exact radius after calculating distance.
     final latitudeDelta = radiusMeters / 111320;
@@ -126,12 +134,12 @@ class ChargingStationService {
         lastFailure = error;
       }
     }
-    if (response == null) {
+    if (response == null && (catalogue == null || catalogue.isEmpty)) {
       throw Exception(
         'The charging-station directory is temporarily unavailable. ${lastFailure ?? 'Try again.'}',
       );
     }
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final decoded = response == null ? <String, dynamic>{} : jsonDecode(response.body) as Map<String, dynamic>;
     final elements = (decoded['elements'] as List<dynamic>? ?? []);
     final stations = <Map<String, dynamic>>[];
     for (final raw in elements) {
@@ -171,6 +179,24 @@ class ChargingStationService {
       );
       final distanceMeters = station['distanceMeters'] as double;
       if (distanceMeters <= radiusMeters) stations.add(station);
+    }
+    if (catalogue == null) {
+      for (final station in stations) {
+        station['catalogUnavailable'] = true;
+      }
+    } else {
+      for (final row in catalogue) {
+        final managed = catalogStation(row);
+        final previous = stations.indexWhere((station) => station['id'] == managed['id']);
+        final original = previous < 0 ? <String, dynamic>{} : stations.removeAt(previous);
+        if (managed['archived'] == true) continue;
+        final lat = managed['latitude'] as num;
+        final lon = managed['longitude'] as num;
+        final meters = Geolocator.distanceBetween(position.latitude,position.longitude,lat.toDouble(),lon.toDouble());
+        if (meters <= radiusMeters) {
+          stations.add({...original, ...managed, 'distanceMeters': meters});
+        }
+      }
     }
     stations.sort(
       (a, b) => (a['distanceMeters'] as double).compareTo(

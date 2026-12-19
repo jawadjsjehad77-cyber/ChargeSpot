@@ -21,6 +21,7 @@ class StationUsageReportScreen extends StatefulWidget {
 class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
   final _db = Supabase.instance.client;
   late DateTime _weekStart;
+  String _period = 'Weekly';
   late Future<Map<String, dynamic>> _report;
 
   DateTime _monday(DateTime value) {
@@ -35,25 +36,39 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
     _reload();
   }
 
+  DateTime get _end => switch (_period) {
+    'Daily' => _weekStart.add(const Duration(days: 1)),
+    'Monthly' => DateTime(_weekStart.year, _weekStart.month + 1),
+    _ => _weekStart.add(const Duration(days: 7)),
+  };
+
+  DateTime _periodStart(DateTime date) => switch (_period) {
+    'Daily' => DateTime(date.year, date.month, date.day),
+    'Monthly' => DateTime(date.year, date.month),
+    _ => _monday(date),
+  };
+
   void _reload() {
-    final end = _weekStart.add(const Duration(days: 7));
+    final end = _end;
     final name = (widget.charger['station_name'] ?? widget.charger['name'] ?? '').toString();
+    final id = widget.charger['id']?.toString();
+    final sessionQuery = _db.from('charging_sessions').select().eq('is_demo', false);
+    final reservationQuery = _db.from('reservations').select().eq('is_demo', false);
+    final sessions = id == null ? sessionQuery.eq('station_name', name) : sessionQuery.eq('station_id', id);
+    final reservations = id == null ? reservationQuery.eq('station_name', name) : reservationQuery.eq('station_id', id);
     _report = Future.wait([
-      _db.from('charging_sessions').select()
-          .eq('station_name', name)
-          .eq('is_demo', false)
-          .gte('start_time', _weekStart.toIso8601String())
-          .lt('start_time', end.toIso8601String())
-          .order('start_time'),
-      _db.from('reservations').select()
-          .eq('station_name', name)
-          .eq('is_demo', false)
-          .gte('start_at', _weekStart.toIso8601String())
-          .lt('start_at', end.toIso8601String())
-          .order('start_at'),
+      sessions.gte('start_time', _weekStart.toUtc().toIso8601String()).lt('start_time', end.toUtc().toIso8601String()).order('start_time'),
+      reservations.gte('start_at', _weekStart.toUtc().toIso8601String()).lt('start_at', end.toUtc().toIso8601String()).order('start_at'),
+      if (id != null)
+        _db.from('payment_transactions').select('amount,created_at,status')
+            .eq('station_id', id).eq('is_simulated', true).eq('status','succeeded')
+            .gte('created_at',_weekStart.toUtc().toIso8601String()).lt('created_at',end.toUtc().toIso8601String())
+      else
+        Future.value(<Map<String,dynamic>>[]),
     ]).then((rows) => {
       'sessions': (rows[0] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
       'reservations': (rows[1] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
+      'payments': (rows[2] as List).map((e) => Map<String, dynamic>.from(e)).toList(),
     });
   }
 
@@ -63,11 +78,11 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
       initialDate: _weekStart,
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
-      helpText: 'Choose any date in the week',
+      helpText: 'Choose a date for the report',
     );
     if (selected == null || !mounted) return;
     setState(() {
-      _weekStart = _monday(selected);
+      _weekStart = _periodStart(selected);
       _reload();
     });
   }
@@ -80,16 +95,17 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final weekEnd = _weekStart.add(const Duration(days: 6));
+    final weekEnd = _end.subtract(const Duration(days: 1));
     final name = (widget.charger['station_name'] ?? widget.charger['name'] ?? 'Charging station').toString();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Weekly report'),
+        title: Text('$_period report'),
         actions: [
+          PopupMenuButton<String>(tooltip: 'Report period', icon: const Icon(Icons.date_range), onSelected: (value) => setState(() { _period = value; _weekStart = _periodStart(_weekStart); _reload(); }), itemBuilder: (_) => const [PopupMenuItem(value: 'Daily', child: Text('Daily')), PopupMenuItem(value: 'Weekly', child: Text('Weekly')), PopupMenuItem(value: 'Monthly', child: Text('Monthly'))]),
           TextButton.icon(
             onPressed: _chooseWeek,
             icon: const Icon(Icons.calendar_month, size: 17),
-            label: Text('Week ${_date(_weekStart)}'),
+            label: Text(_date(_weekStart)),
           ),
           if (widget.charger['isDirectoryOnly'] != true)
             PopupMenuButton<String>(
@@ -115,19 +131,33 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
           if (snapshot.hasError) {
             return Center(child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Text('Unable to load this week’s station activity: ${snapshot.error}', textAlign: TextAlign.center),
+              child: Text('Unable to load station activity: ${snapshot.error}', textAlign: TextAlign.center),
             ));
           }
           final data = snapshot.data!;
           final sessions = data['sessions'] as List<Map<String, dynamic>>;
           final reservations = data['reservations'] as List<Map<String, dynamic>>;
+          final payments = data['payments'] as List<Map<String, dynamic>>;
+          final revenue = payments.fold<double>(0, (total, row) => total + ((row['amount'] as num?)?.toDouble() ?? 0));
+          final energy = sessions.fold<double>(0, (sum, row) => sum + ((row['energy_kwh'] as num?)?.toDouble() ?? 0));
+          final portCount = (widget.charger['virtualPorts'] as List?)?.length ?? 0;
+          final usedMinutes = sessions.fold<int>(0, (sum, row) {
+            final start = DateTime.tryParse(row['checked_in_at']?.toString() ?? '')?.toLocal();
+            final finish = DateTime.tryParse(row['finished_at']?.toString() ?? '')?.toLocal();
+            if (start == null || finish == null) return sum;
+            final rangeStart = start.isBefore(_weekStart) ? _weekStart : start;
+            final rangeEnd = finish.isAfter(_end) ? _end : finish;
+            return sum + (rangeEnd.isAfter(rangeStart) ? rangeEnd.difference(rangeStart).inMinutes : 0);
+          });
+          final availableMinutes = _end.difference(_weekStart).inMinutes * portCount;
+          final utilization = availableMinutes == 0 ? '—' : '${(100 * usedMinutes / availableMinutes).clamp(0,100).toStringAsFixed(1)}%';
           final completed = sessions.where((e) => e['status'] == 'completed').length;
           final planned = sessions.where((e) => e['status'] == 'planned').length;
           final cancelled = sessions.where((e) => e['status'] == 'cancelled').length;
           final reserved = reservations.where((e) => e['status'] == 'reserved').length;
           final cancelledReservations = reservations.where((e) => e['status'] == 'cancelled').length;
           final daily = <DateTime, List<Map<String, dynamic>>>{};
-          for (var i = 0; i < 7; i++) {
+          for (var i = 0; i < _end.difference(_weekStart).inDays; i++) {
             final day = _weekStart.add(Duration(days: i));
             daily[day] = [];
           }
@@ -154,7 +184,7 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
                       const Icon(Icons.calendar_month, color: AppTheme.greenDark),
                       const SizedBox(width: 10),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Selected week', style: TextStyle(fontSize: 11, color: AppTheme.muted)),
+                        Text('Selected ${_period.toLowerCase()} period', style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
                         Text('${_date(_weekStart)} – ${_date(weekEnd)}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppTheme.navy)),
                       ])),
                       const Icon(Icons.edit_calendar, color: AppTheme.greenDark),
@@ -163,7 +193,7 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text('Weekly overview', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppTheme.navy)),
+              Text('$_period overview', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppTheme.navy)),
               const SizedBox(height: 9),
               GridView.count(
                 shrinkWrap: true,
@@ -177,6 +207,10 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
                   _metric('Planned', '$planned', Icons.schedule),
                   _metric('Cancelled sessions', '$cancelled', Icons.cancel_outlined),
                   _metric('Still reserved', '$reserved', Icons.bookmark_outline),
+                  _metric('Virtual revenue (SAR)', revenue.toStringAsFixed(2), Icons.payments_outlined),
+                  _metric('Energy (kWh)', energy.toStringAsFixed(2), Icons.electric_bolt),
+                  _metric('Recorded utilization', utilization, Icons.insights),
+                  _metric('Payments', '${payments.length}', Icons.receipt_long),
                 ],
               ),
               const SizedBox(height: 8),
@@ -213,7 +247,7 @@ class _StationUsageReportScreenState extends State<StationUsageReportScreen> {
               }),
               const SizedBox(height: 10),
               const InfoCard(child: Text(
-                'Only live records saved for this station are included. Revenue is not attributed to a station because the current payment transaction records do not contain a station reference. No sample or estimated revenue is shown as real data.',
+                'Revenue totals are from successful simulated payments, not real money. Recorded utilization uses completed virtual charging time divided by the current virtual port capacity for this period; it is not physical charger occupancy.',
                 style: TextStyle(color: AppTheme.muted, fontSize: 11, height: 1.4),
               )),
             ],

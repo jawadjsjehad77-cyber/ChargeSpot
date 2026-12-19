@@ -1,5 +1,7 @@
 // ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures, unnecessary_underscores
 import 'package:flutter/material.dart';
+import 'reservation_dialog.dart';
+import '../../core/services/virtual_station_directory.dart';
 import '../../core/services/app_repository.dart';
 import '../../core/services/charging_station_service.dart';
 import '../../core/services/maps_service.dart';
@@ -21,6 +23,8 @@ class _StationsScreenState extends State<StationsScreen> {
   bool _adding = false;
   String _connectorFilter = 'All';
   String _distanceFilter = 'Any';
+  String _priceFilter = 'Any';
+  String _availabilityFilter = 'Any';
 
   @override
   void initState() {
@@ -42,36 +46,22 @@ class _StationsScreenState extends State<StationsScreen> {
         query: _search.text,
         connector: _connectorFilter,
         distance: _distanceFilter,
+        price: _priceFilter,
+        availability: _availabilityFilter,
       );
 
   Future<void> _addSession(Map<String, dynamic> station) async {
     if (_adding) return;
-    final now = DateTime.now();
-    final startTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(now.add(const Duration(minutes: 15))),
-      helpText: 'Choose charging start time',
-    );
-    if (startTime == null || !mounted) return;
-    final endTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: (startTime.hour + 1) % 24, minute: startTime.minute),
-      helpText: 'Choose charging end time',
-    );
-    if (endTime == null || !mounted) return;
-    final start = DateTime(now.year, now.month, now.day, startTime.hour, startTime.minute);
-    var end = DateTime(now.year, now.month, now.day, endTime.hour, endTime.minute);
-    if (!end.isAfter(start)) end = end.add(const Duration(days: 1));
-    if (end.difference(start) > const Duration(hours: 12)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Choose a charging window of 12 hours or less.')),
-      );
+    setState(() => _adding = true);
+    final window = await chooseReservationWindow(context, station: station);
+    if (!mounted || window == null) {
+      if (mounted) setState(() => _adding = false);
       return;
     }
-    setState(() => _adding = true);
     try {
-      await AppRepository().addSession(station, startTime: start, endTime: end);
+      await AppRepository().addSession(station, startTime: window.start, endTime: window.end, portId: window.portId);
       if (!mounted) return;
+      _refresh();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${station['name']} added to your Activity sessions.'), behavior: SnackBarBehavior.floating),
       );
@@ -93,6 +83,10 @@ class _StationsScreenState extends State<StationsScreen> {
         StationFilterMenu(
           connector: _connectorFilter,
           distance: _distanceFilter,
+          price: _priceFilter,
+          availability: _availabilityFilter,
+          onPriceChanged: (value) => setState(() => _priceFilter = value),
+          onAvailabilityChanged: (value) => setState(() => _availabilityFilter = value),
           onConnectorChanged: (value) =>
               setState(() => _connectorFilter = value),
           onDistanceChanged: (value) =>
@@ -100,6 +94,8 @@ class _StationsScreenState extends State<StationsScreen> {
           onReset: () => setState(() {
             _connectorFilter = 'All';
             _distanceFilter = 'Any';
+            _priceFilter = 'Any';
+            _availabilityFilter = 'Any';
           }),
         ),
         IconButton(
@@ -272,6 +268,8 @@ class _StationsScreenState extends State<StationsScreen> {
                                           ),
                                         ),
                                         const SizedBox(height: 4),
+                                        Text(virtualPriceLabel(station), style: const TextStyle(color: AppTheme.muted, fontSize: 10)),
+                                        Text(virtualAvailabilityLabel(station), style: const TextStyle(color: AppTheme.greenDark, fontSize: 10)),
                                         Text(
                                           '${StationConnectors.label(station)}${StationConnectors.isListed(station) ? '' : ' (unverified)'}',
                                           style: const TextStyle(
@@ -300,7 +298,7 @@ class _StationsScreenState extends State<StationsScreen> {
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
-                'Station locations are sourced from OpenStreetMap. Listing presence does not confirm that a charger is working or available.',
+                'Location data comes from OpenStreetMap and managed stations. Prices and availability refer to simulated ChargeSpot chargers.',
                 style: TextStyle(color: AppTheme.muted, fontSize: 10),
                 textAlign: TextAlign.center,
               ),
@@ -404,7 +402,9 @@ class StationDetailsScreen extends StatelessWidget {
                     : 'Typical connector (unverified)',
                 StationConnectors.label(station),
               ),
-              _detail('Source', 'OpenStreetMap'),
+              _detail('Virtual price', virtualPriceLabel(station)),
+              _detail('Availability', virtualAvailabilityLabel(station)),
+              _detail('Source', (station['source'] ?? 'OpenStreetMap').toString()),
             ],
           ),
         ),
@@ -425,7 +425,7 @@ class StationDetailsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         const Text(
-          'Connector suggestions are typical connector types and have not been confirmed by the station operator. Check the connector at the location before travelling. Adding a station records it as a planned session in ChargeSpot; it does not activate the physical charger.',
+          'Connector suggestions and virtual tariffs are unverified for real chargers. Reservations hold a simulated ChargeSpot port only and cannot activate physical charging equipment.',
           style: TextStyle(color: AppTheme.muted, fontSize: 11),
         ),
       ],
