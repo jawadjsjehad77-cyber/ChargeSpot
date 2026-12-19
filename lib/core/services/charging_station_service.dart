@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
+import 'station_connectors.dart';
 
 class ChargingStationService {
   // Asia's regional extract is a better fit for ChargeSpot's Saudi Arabia users.
@@ -154,18 +155,7 @@ class ChargingStationService {
             tags['socket:output'] ??
             tags['charging_station:output'] ??
             'Power not listed',
-        'connector': tags.keys
-            .where((key) =>
-                (key.startsWith('socket:') &&
-                    key != 'socket:output' &&
-                    !key.endsWith(':output')) ||
-                key.startsWith('connector:') ||
-                key.startsWith('charging_station:connector:'))
-            .map((key) => key
-                .replaceFirst('charging_station:connector:', '')
-                .replaceFirst('connector:', '')
-                .replaceFirst('socket:', ''))
-            .join(', '),
+        'connector': StationConnectors.fromOsmTags(tags),
         'latitude': lat.toDouble(),
         'longitude': lon.toDouble(),
         'source': 'OpenStreetMap',
@@ -236,10 +226,7 @@ class ChargingStationService {
             'operator': tags['operator'] ?? 'Not specified',
             'powerLabel': tags['socket:output'] ??
                 tags['charging_station:output'] ?? 'Power not listed',
-            'connector': tags.keys
-                .where((key) => key.startsWith('socket:') && key != 'socket:output')
-                .map((key) => key.replaceFirst('socket:', ''))
-                .join(', '),
+            'connector': StationConnectors.fromOsmTags(tags),
             'latitude': lat.toDouble(),
             'longitude': lon.toDouble(),
             'source': 'OpenStreetMap',
