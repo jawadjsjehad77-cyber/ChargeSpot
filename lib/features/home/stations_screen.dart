@@ -6,6 +6,7 @@ import '../../core/services/maps_service.dart';
 import '../../core/services/station_connectors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import 'station_filter_menu.dart';
 
 class StationsScreen extends StatefulWidget {
   const StationsScreen({super.key});
@@ -89,27 +90,17 @@ class _StationsScreenState extends State<StationsScreen> {
       title: const Text('Nearby charging stations'),
       centerTitle: true,
       actions: [
-        PopupMenuButton<String>(
-          tooltip: 'Filter stations',
-          icon: const Icon(Icons.filter_list),
-          onSelected: (value) => setState(() {
-            if (value.startsWith('Connector:')) _connectorFilter = value.substring(10);
-            if (value.startsWith('Distance:')) _distanceFilter = value.substring(9);
-            if (value == 'Reset filters') { _connectorFilter = 'All'; _distanceFilter = 'Any'; }
+        StationFilterMenu(
+          connector: _connectorFilter,
+          distance: _distanceFilter,
+          onConnectorChanged: (value) =>
+              setState(() => _connectorFilter = value),
+          onDistanceChanged: (value) =>
+              setState(() => _distanceFilter = value),
+          onReset: () => setState(() {
+            _connectorFilter = 'All';
+            _distanceFilter = 'Any';
           }),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'Connector:All', child: Text('Connector: All')),
-            PopupMenuItem(value: 'Connector:CCS2', child: Text('Connector: CCS2')),
-            PopupMenuItem(value: 'Connector:Type 2', child: Text('Connector: Type 2')),
-            PopupMenuItem(value: 'Connector:CHAdeMO', child: Text('Connector: CHAdeMO')),
-            PopupMenuItem(value: 'Connector:Tesla / NACS', child: Text('Connector: Tesla / NACS')),
-            PopupMenuDivider(),
-            PopupMenuItem(value: 'Distance:Any', child: Text('Distance: Any')),
-            PopupMenuItem(value: 'Distance:10 km', child: Text('Distance: within 10 km')),
-            PopupMenuItem(value: 'Distance:20 km', child: Text('Distance: within 20 km')),
-            PopupMenuDivider(),
-            PopupMenuItem(value: 'Reset filters', child: Text('Reset filters')),
-          ],
         ),
         IconButton(
           onPressed: _refresh,
