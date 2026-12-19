@@ -1,4 +1,5 @@
 // ignore_for_file: deprecated_member_use, curly_braces_in_flow_control_structures, unnecessary_underscores
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'reservation_dialog.dart';
 import '../../core/services/virtual_station_directory.dart';
@@ -21,6 +22,8 @@ class _StationsScreenState extends State<StationsScreen> {
   final _service = ChargingStationService();
   late Future<List<Map<String, dynamic>>> _stations;
   bool _adding = false;
+  Timer? _availabilityTimer;
+  bool _pollingAvailability = false;
   String _connectorFilter = 'All';
   String _distanceFilter = 'Any';
   String _priceFilter = 'Any';
@@ -30,15 +33,43 @@ class _StationsScreenState extends State<StationsScreen> {
   void initState() {
     super.initState();
     _stations = _service.nearbyStations();
+    _availabilityTimer = Timer.periodic(const Duration(seconds: 15), (_) => _refreshAvailability());
   }
 
   @override
   void dispose() {
+    _availabilityTimer?.cancel();
     _search.dispose();
     super.dispose();
   }
 
   void _refresh() => setState(() => _stations = _service.nearbyStations());
+
+  Future<void> _refreshAvailability() async {
+    if (_pollingAvailability || _adding || !mounted) return;
+    _pollingAvailability = true;
+    final original = _stations;
+    try {
+      final results = await original;
+      final catalogue = await AppRepository().catalog();
+      final managedById = {for (final station in catalogue) station['id']: station};
+      final refreshed = <Map<String, dynamic>>[];
+      for (final station in results) {
+        final managed = managedById[station['id']];
+        if (managed?['archived'] == true) continue;
+        refreshed.add(managed == null
+          ? {...station, 'catalogUnavailable': false}
+          : {...station, ...catalogStation(managed), 'catalogUnavailable': false});
+      }
+      if (mounted && identical(original, _stations) && !_adding) {
+        setState(() => _stations = Future.value(refreshed));
+      }
+    } catch (_) {
+      // Keep the last listing; booking is still validated by the server.
+    } finally {
+      _pollingAvailability = false;
+    }
+  }
 
   List<Map<String, dynamic>> _filteredStations(List<Map<String, dynamic>> all) =>
       filterStations(

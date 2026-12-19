@@ -488,7 +488,7 @@ class _ExplorePageState extends State<_ExplorePage> {
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Distances are calculated from your GPS location. Station listings come from OpenStreetMap and do not confirm live charger availability.',
+                        'Distances are calculated from your GPS location. Real locations come from OpenStreetMap; ChargeSpot manages virtual charger availability.',
                         style: TextStyle(
                           color: AppTheme.muted,
                           fontSize: 11,
